@@ -1,0 +1,28 @@
+package com.colors;
+
+import com.colors.capability.PlayerClassData;
+import com.colors.network.ModNetwork;
+import net.minecraftforge.event.RegisterCapabilitiesEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+
+@Mod(ColorsMod.MODID)
+public class ColorsMod {
+    public static final String MODID = "colors";
+
+    public ColorsMod() {
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        modBus.addListener(this::commonSetup);
+        modBus.addListener(this::registerCapabilities);
+    }
+
+    private void commonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(ModNetwork::register);
+    }
+
+    private void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.register(PlayerClassData.class);
+    }
+}

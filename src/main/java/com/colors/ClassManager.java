@@ -1,0 +1,83 @@
+package com.colors;
+
+import com.colors.capability.ModCapabilities;
+import com.colors.capability.PlayerClassData;
+import com.colors.data.PlayerClass;
+import com.colors.network.ModNetwork;
+import com.colors.network.SyncClassPacket;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.UUID;
+
+public class ClassManager {
+    private static final UUID HEALTH_ID = UUID.fromString("5b1c0a10-6f0e-4c1a-9d11-0000c0100001");
+    private static final UUID ARMOR_ID = UUID.fromString("5b1c0a10-6f0e-4c1a-9d11-0000c0100002");
+    private static final UUID TOUGHNESS_ID = UUID.fromString("5b1c0a10-6f0e-4c1a-9d11-0000c0100003");
+    private static final UUID KNOCKBACK_ID = UUID.fromString("5b1c0a10-6f0e-4c1a-9d11-0000c0100004");
+    private static final UUID DAMAGE_ID = UUID.fromString("5b1c0a10-6f0e-4c1a-9d11-0000c0100005");
+    private static final UUID SPEED_ID = UUID.fromString("5b1c0a10-6f0e-4c1a-9d11-0000c0100006");
+
+    public static PlayerClass getPlayerClass(Player player) {
+        return player.getCapability(ModCapabilities.PLAYER_CLASS)
+                .map(PlayerClassData::getPlayerClass)
+                .orElse(PlayerClass.NONE);
+    }
+
+    public static void setPlayerClass(Player player, PlayerClass playerClass) {
+        player.getCapability(ModCapabilities.PLAYER_CLASS).ifPresent(d -> d.setPlayerClass(playerClass));
+    }
+
+    /** Escolha feita pelo jogador (so vale se ele ainda nao tem origem). */
+    public static void choose(ServerPlayer player, PlayerClass chosen) {
+        if (getPlayerClass(player) == PlayerClass.NONE && chosen != PlayerClass.NONE) {
+            setPlayerClass(player, chosen);
+            applyAttributes(player);
+            player.setHealth(player.getMaxHealth());
+            player.sendSystemMessage(Component.literal("Voce agora e ").append(chosen.coloredName()).append("!"));
+        }
+        sync(player);
+    }
+
+    /** Usado pelo comando de teste. */
+    public static void reset(ServerPlayer player) {
+        setPlayerClass(player, PlayerClass.NONE);
+        applyAttributes(player);
+        sync(player);
+    }
+
+    public static void sync(ServerPlayer player) {
+        ModNetwork.sendToPlayer(player, new SyncClassPacket(getPlayerClass(player).ordinal()));
+    }
+
+    public static void applyAttributes(ServerPlayer player) {
+        PlayerClass c = getPlayerClass(player);
+        apply(player, Attributes.MAX_HEALTH, HEALTH_ID, "Colors vida", c.health, AttributeModifier.Operation.ADDITION);
+        apply(player, Attributes.ARMOR, ARMOR_ID, "Colors armadura", c.armor, AttributeModifier.Operation.ADDITION);
+        apply(player, Attributes.ARMOR_TOUGHNESS, TOUGHNESS_ID, "Colors toughness", c.toughness, AttributeModifier.Operation.ADDITION);
+        apply(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_ID, "Colors knockback", c.knockbackResistance, AttributeModifier.Operation.ADDITION);
+        apply(player, Attributes.ATTACK_DAMAGE, DAMAGE_ID, "Colors dano", c.damage, AttributeModifier.Operation.ADDITION);
+        apply(player, Attributes.MOVEMENT_SPEED, SPEED_ID, "Colors velocidade", c.speed, AttributeModifier.Operation.MULTIPLY_BASE);
+
+        if (player.getHealth() > player.getMaxHealth()) {
+            player.setHealth(player.getMaxHealth());
+        }
+    }
+
+    private static void apply(Player player, Attribute attribute, UUID id, String name, double amount,
+                              AttributeModifier.Operation operation) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        if (instance == null) {
+            return;
+        }
+        instance.removeModifier(id);
+        if (amount != 0) {
+            instance.addPermanentModifier(new AttributeModifier(id, name, amount, operation));
+        }
+    }
+}
