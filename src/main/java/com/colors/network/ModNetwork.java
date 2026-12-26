@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModNetwork {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(ColorsMod.MODID, "main"),
@@ -22,6 +22,10 @@ public class ModNetwork {
                 SyncClassPacket::encode, SyncClassPacket::decode, SyncClassPacket::handle);
         CHANNEL.registerMessage(id++, ChooseClassPacket.class,
                 ChooseClassPacket::encode, ChooseClassPacket::decode, ChooseClassPacket::handle);
+        CHANNEL.registerMessage(id++, ToggleCombatPacket.class,
+                ToggleCombatPacket::encode, ToggleCombatPacket::decode, ToggleCombatPacket::handle);
+        CHANNEL.registerMessage(id++, PunchPacket.class,
+                PunchPacket::encode, PunchPacket::decode, PunchPacket::handle);
     }
 
     public static void sendToPlayer(ServerPlayer player, Object message) {

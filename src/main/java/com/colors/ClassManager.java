@@ -2,6 +2,7 @@ package com.colors;
 
 import com.colors.capability.ModCapabilities;
 import com.colors.capability.PlayerClassData;
+import com.colors.client.ClientClassData;
 import com.colors.data.PlayerClass;
 import com.colors.network.ModNetwork;
 import com.colors.network.SyncClassPacket;
@@ -23,14 +24,41 @@ public class ClassManager {
     private static final UUID DAMAGE_ID = UUID.fromString("5b1c0a10-6f0e-4c1a-9d11-0000c0100005");
     private static final UUID SPEED_ID = UUID.fromString("5b1c0a10-6f0e-4c1a-9d11-0000c0100006");
 
+    public static PlayerClassData getData(Player player) {
+        return player.getCapability(ModCapabilities.PLAYER_CLASS).orElse(null);
+    }
+
     public static PlayerClass getPlayerClass(Player player) {
-        return player.getCapability(ModCapabilities.PLAYER_CLASS)
-                .map(PlayerClassData::getPlayerClass)
-                .orElse(PlayerClass.NONE);
+        PlayerClassData data = getData(player);
+        return data == null ? PlayerClass.NONE : data.getPlayerClass();
     }
 
     public static void setPlayerClass(Player player, PlayerClass playerClass) {
-        player.getCapability(ModCapabilities.PLAYER_CLASS).ifPresent(d -> d.setPlayerClass(playerClass));
+        PlayerClassData data = getData(player);
+        if (data != null) {
+            data.setPlayerClass(playerClass);
+        }
+    }
+
+    /** Vale tanto no servidor (capability) quanto no cliente (dados sincronizados). */
+    public static boolean isCombatMode(Player player) {
+        if (player.level().isClientSide()) {
+            return ClientClassData.combatMode;
+        }
+        PlayerClassData data = getData(player);
+        return data != null && data.isCombatMode();
+    }
+
+    public static void toggleCombatMode(ServerPlayer player) {
+        PlayerClassData data = getData(player);
+        if (data == null || data.getPlayerClass() == PlayerClass.NONE) {
+            return;
+        }
+        boolean now = !data.isCombatMode();
+        data.setCombatMode(now);
+        data.setComboStep(0);
+        sync(player);
+        player.displayClientMessage(Component.literal(now ? "Modo combate: ATIVADO" : "Modo combate: desativado"), true);
     }
 
     /** Escolha feita pelo jogador (so vale se ele ainda nao tem origem). */
@@ -47,12 +75,19 @@ public class ClassManager {
     /** Usado pelo comando de teste. */
     public static void reset(ServerPlayer player) {
         setPlayerClass(player, PlayerClass.NONE);
+        PlayerClassData data = getData(player);
+        if (data != null) {
+            data.setCombatMode(false);
+            data.setComboStep(0);
+        }
         applyAttributes(player);
         sync(player);
     }
 
     public static void sync(ServerPlayer player) {
-        ModNetwork.sendToPlayer(player, new SyncClassPacket(getPlayerClass(player).ordinal()));
+        PlayerClassData data = getData(player);
+        boolean combat = data != null && data.isCombatMode();
+        ModNetwork.sendToPlayer(player, new SyncClassPacket(getPlayerClass(player).ordinal(), combat));
     }
 
     public static void applyAttributes(ServerPlayer player) {
