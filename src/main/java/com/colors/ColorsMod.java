@@ -2,7 +2,7 @@ package com.colors;
 
 import com.colors.capability.PlayerClassData;
 import com.colors.network.ModNetwork;
-import net.minecraftforge.event.RegisterCapabilitiesEvent;
+import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
