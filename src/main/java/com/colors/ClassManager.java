@@ -67,6 +67,7 @@ public class ClassManager {
             setPlayerClass(player, chosen);
             applyAttributes(player);
             player.setHealth(player.getMaxHealth());
+            EnergyManager.fill(player);
             player.sendSystemMessage(Component.literal("Voce agora e ").append(chosen.coloredName()).append("!"));
         }
         sync(player);
@@ -79,6 +80,9 @@ public class ClassManager {
         if (data != null) {
             data.setCombatMode(false);
             data.setComboStep(0);
+            data.setLevel(1);
+            data.setXp(0);
+            data.setEnergy(0);
         }
         applyAttributes(player);
         sync(player);
@@ -86,8 +90,13 @@ public class ClassManager {
 
     public static void sync(ServerPlayer player) {
         PlayerClassData data = getData(player);
-        boolean combat = data != null && data.isCombatMode();
-        ModNetwork.sendToPlayer(player, new SyncClassPacket(getPlayerClass(player).ordinal(), combat));
+        if (data == null) {
+            return;
+        }
+        data.setLastSyncedEnergy((int) data.getEnergy());
+        ModNetwork.sendToPlayer(player, new SyncClassPacket(
+                data.getPlayerClass().ordinal(), data.isCombatMode(), data.getLevel(), data.getXp(),
+                (int) data.getEnergy(), EnergyManager.maxEnergy(data)));
     }
 
     public static void applyAttributes(ServerPlayer player) {

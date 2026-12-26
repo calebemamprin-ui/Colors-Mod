@@ -2,6 +2,7 @@ package com.colors.client;
 
 import com.colors.ColorsMod;
 import com.colors.data.PlayerClass;
+import com.colors.network.CastAbilityPacket;
 import com.colors.network.ModNetwork;
 import com.colors.network.PunchPacket;
 import com.colors.network.ToggleCombatPacket;
@@ -23,12 +24,16 @@ public class ClientEvents {
         Minecraft mc = Minecraft.getInstance();
 
         if (event.phase == TickEvent.Phase.START) {
-            // No modo combate, as teclas 1-9 escolhem o slot de habilidade (e nao o item da mao)
+            // No modo combate, as teclas 1-9 lancam a habilidade do slot (e nao trocam o item da mao)
             if (ClientClassData.combatMode && mc.player != null) {
                 KeyMapping[] keys = mc.options.keyHotbarSlots;
                 for (int i = 0; i < keys.length; i++) {
                     while (keys[i].consumeClick()) {
-                        ClientClassData.selectedSlot = i;
+                        if (mc.screen == null) {
+                            ClientClassData.lastPressedSlot = i;
+                            ClientClassData.lastPressedMs = System.currentTimeMillis();
+                            ModNetwork.CHANNEL.sendToServer(new CastAbilityPacket(i));
+                        }
                     }
                 }
             }
@@ -61,14 +66,12 @@ public class ClientEvents {
         }
     }
 
-    // Scroll do mouse muda o slot de habilidade no modo combate
+    // No modo combate o scroll nao troca o item escondido da hotbar
     @SubscribeEvent
     public static void onScroll(InputEvent.MouseScrollingEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (ClientClassData.combatMode && mc.player != null && mc.screen == null) {
             event.setCanceled(true);
-            int dir = event.getScrollDelta() > 0 ? -1 : 1;
-            ClientClassData.selectedSlot = Math.floorMod(ClientClassData.selectedSlot + dir, 9);
         }
     }
 

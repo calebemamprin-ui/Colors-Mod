@@ -23,9 +23,11 @@ public class CombatHandler {
     private static final int PUNCH_COOLDOWN = 6;   // ticks entre um soco e outro (20 ticks = 1s)
     private static final int COMBO_WINDOW = 14;    // ticks para continuar o combo
     private static final int MAX_COMBO = 4;
-    // Multiplicador de dano e forca do empurrao de cada soco do combo
+    // Multiplicador de dano de cada soco do combo
     private static final double[] DAMAGE_MULT = {1.0, 1.0, 1.3, 2.0};
-    private static final float[] KNOCKBACK = {0.2F, 0.2F, 0.3F, 1.1F};
+    private static final float FINISHER_KNOCKBACK = 1.1F;
+    // Socos normais: o empurrao padrao do jogo e reduzido para esta fracao
+    private static final double NORMAL_KNOCKBACK_FACTOR = 0.35;
 
     public static void punch(ServerPlayer player) {
         if (!ClassManager.isCombatMode(player) || !player.isAlive() || player.isSpectator()) {
@@ -59,10 +61,14 @@ public class CombatHandler {
         boolean hurt = target.hurt(player.damageSources().playerAttack(player), damage);
 
         if (hurt) {
-            float yawRad = player.getYRot() * ((float) Math.PI / 180F);
-            target.knockback(KNOCKBACK[step], Math.sin(yawRad), -Math.cos(yawRad));
-
             boolean finisher = (step == MAX_COMBO - 1);
+            if (finisher) {
+                float yawRad = player.getYRot() * ((float) Math.PI / 180F);
+                target.knockback(FINISHER_KNOCKBACK, Math.sin(yawRad), -Math.cos(yawRad));
+            } else {
+                Vec3 motion = target.getDeltaMovement();
+                target.setDeltaMovement(motion.x * NORMAL_KNOCKBACK_FACTOR, motion.y, motion.z * NORMAL_KNOCKBACK_FACTOR);
+            }
             player.level().playSound(null, target.getX(), target.getY(), target.getZ(),
                     finisher ? SoundEvents.PLAYER_ATTACK_KNOCKBACK : SoundEvents.PLAYER_ATTACK_STRONG,
                     SoundSource.PLAYERS, 1.0F, 1.0F);

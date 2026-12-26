@@ -1,20 +1,32 @@
 package com.colors.capability;
 
+import com.colors.data.Ability;
 import com.colors.data.PlayerClass;
 import net.minecraft.nbt.CompoundTag;
 
 public class PlayerClassData {
-    // Salvo no personagem
+    // ---- Salvo no personagem ----
     private PlayerClass playerClass = PlayerClass.NONE;
+    private int level = 1;
+    private int xp = 0;
 
-    // Temporario (nao salva, volta ao padrao ao entrar no mundo / renascer)
+    // ---- Temporario (nao salva) ----
     private boolean combatMode = false;
     private int comboStep = 0;
     private long lastPunchTime = -1000;
     private long nextPunchTime = 0;
+    private float energy = 0;
+    private int lastSyncedEnergy = -1;
+    private final long[] cooldownEnd = new long[Ability.values().length];
 
     public PlayerClass getPlayerClass() { return playerClass; }
     public void setPlayerClass(PlayerClass playerClass) { this.playerClass = playerClass; }
+
+    public int getLevel() { return level; }
+    public void setLevel(int level) { this.level = level; }
+
+    public int getXp() { return xp; }
+    public void setXp(int xp) { this.xp = xp; }
 
     public boolean isCombatMode() { return combatMode; }
     public void setCombatMode(boolean combatMode) { this.combatMode = combatMode; }
@@ -28,15 +40,37 @@ public class PlayerClassData {
     public long getNextPunchTime() { return nextPunchTime; }
     public void setNextPunchTime(long nextPunchTime) { this.nextPunchTime = nextPunchTime; }
 
+    public float getEnergy() { return energy; }
+    public void setEnergy(float energy) { this.energy = energy; }
+
+    public int getLastSyncedEnergy() { return lastSyncedEnergy; }
+    public void setLastSyncedEnergy(int lastSyncedEnergy) { this.lastSyncedEnergy = lastSyncedEnergy; }
+
+    public long getCooldownEnd(int abilityId) {
+        return (abilityId >= 0 && abilityId < cooldownEnd.length) ? cooldownEnd[abilityId] : 0;
+    }
+
+    public void setCooldownEnd(int abilityId, long time) {
+        if (abilityId >= 0 && abilityId < cooldownEnd.length) {
+            cooldownEnd[abilityId] = time;
+        }
+    }
+
     public void copyFrom(PlayerClassData other) {
         this.playerClass = other.playerClass;
+        this.level = other.level;
+        this.xp = other.xp;
     }
 
     public void save(CompoundTag tag) {
         tag.putInt("PlayerClass", playerClass.ordinal());
+        tag.putInt("Level", level);
+        tag.putInt("Xp", xp);
     }
 
     public void load(CompoundTag tag) {
         this.playerClass = PlayerClass.fromId(tag.getInt("PlayerClass"));
+        this.level = Math.max(1, tag.getInt("Level"));
+        this.xp = Math.max(0, tag.getInt("Xp"));
     }
 }

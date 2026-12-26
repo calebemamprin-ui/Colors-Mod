@@ -54,6 +54,15 @@ public enum PlayerClass {
         return (id >= 0 && id < all.length) ? all[id] : NONE;
     }
 
+    public boolean hasEnergy() {
+        return category == Category.COLOR || category == Category.META_HUMAN;
+    }
+
+    /** Chroma para os Colors, Pulse para os Meta Humans. */
+    public String energyName() {
+        return category == Category.COLOR ? "Chroma" : (category == Category.META_HUMAN ? "Pulse" : "");
+    }
+
     public Component coloredName() {
         return Component.literal(displayName).withStyle(color);
     }

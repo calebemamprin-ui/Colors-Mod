@@ -1,6 +1,8 @@
 package com.colors.client;
 
 import com.colors.ColorsMod;
+import com.colors.LevelManager;
+import com.colors.data.Ability;
 import com.colors.data.PlayerClass;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -10,7 +12,9 @@ import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Troca a hotbar normal pela barra de habilidades quando o modo combate esta ligado. */
+import java.util.List;
+
+/** No modo combate: troca a hotbar pela barra de habilidades e mostra energia, nivel e XP. */
 @Mod.EventBusSubscriber(modid = ColorsMod.MODID, value = Dist.CLIENT)
 public class CombatHud {
     private static final int SLOTS = 9;
@@ -18,7 +22,15 @@ public class CombatHud {
 
     @SubscribeEvent
     public static void onRenderOverlay(RenderGuiOverlayEvent.Pre event) {
-        if (!ClientClassData.combatMode || event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) {
+        if (!ClientClassData.combatMode) {
+            return;
+        }
+        // A barra de XP do Minecraft sai para dar lugar a barra de energia
+        if (event.getOverlay() == VanillaGuiOverlay.EXPERIENCE_BAR.type()) {
+            event.setCanceled(true);
+            return;
+        }
+        if (event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) {
             return;
         }
         event.setCanceled(true); // esconde a hotbar normal
@@ -31,26 +43,78 @@ public class CombatHud {
         GuiGraphics g = event.getGuiGraphics();
         PlayerClass pc = ClientClassData.current;
         Integer colorValue = pc.color.getColor();
-        int accent = 0xFF000000 | (colorValue != null ? colorValue : 0xFFFFFF);
+        int rgb = colorValue != null ? colorValue : 0xFFFFFF;
+        int accent = 0xFF000000 | rgb;
+        int dim = 0xFF000000 | ((rgb & 0xFEFEFE) >> 1);
 
         int x0 = g.guiWidth() / 2 - (SLOTS * SIZE) / 2;
         int y = g.guiHeight() - 22;
+        int barWidth = SLOTS * SIZE;
 
-        g.fill(x0 - 2, y - 2, x0 + SLOTS * SIZE + 2, y + SIZE + 2, 0xAA000000);
+        // ---- Barra de habilidades ----
+        g.fill(x0 - 2, y - 2, x0 + barWidth + 2, y + SIZE + 2, 0xAA000000);
+        List<Ability> abilities = Ability.forClass(pc);
 
         for (int i = 0; i < SLOTS; i++) {
             int sx = x0 + i * SIZE;
-            boolean selected = (i == ClientClassData.selectedSlot);
             g.fill(sx + 1, y + 1, sx + SIZE - 1, y + SIZE - 1, 0xFF2B2B2B);
-            if (selected) {
-                outline(g, sx, y, SIZE, SIZE, accent);
+
+            if (i < abilities.size()) {
+                Ability a = abilities.get(i);
+                boolean locked = ClientClassData.level < a.unlockLevel;
+                g.fill(sx + 2, y + 2, sx + SIZE - 2, y + SIZE - 2, locked ? 0xFF3A3A3A : dim);
+                outline(g, sx + 1, y + 1, SIZE - 2, SIZE - 2, locked ? 0xFF555555 : accent);
+
+                if (locked) {
+                    g.drawCenteredString(mc.font, String.valueOf(a.unlockLevel), sx + SIZE / 2, y + 6, 0xFF5555);
+                } else {
+                    long remaining = ClientClassData.cooldownRemainingMs(a.ordinal());
+                    if (remaining > 0) {
+                        float fraction = Math.min(1.0F, remaining / (a.cooldown * 50.0F));
+                        int h = (int) ((SIZE - 4) * fraction);
+                        g.fill(sx + 2, y + 2, sx + SIZE - 2, y + 2 + h, 0xCC000000);
+                        g.drawCenteredString(mc.font, String.valueOf((int) Math.ceil(remaining / 1000.0)),
+                                sx + SIZE / 2, y + 6, 0xFFFFFF);
+                    } else {
+                        boolean noEnergy = ClientClassData.energy < a.cost;
+                        g.drawCenteredString(mc.font, a.displayName.substring(0, 1), sx + SIZE / 2, y + 6,
+                                noEnergy ? 0x777777 : 0xFFFFFF);
+                    }
+                }
             }
-            // Ainda nao ha habilidades: mostra so o numero do slot
-            g.drawCenteredString(mc.font, String.valueOf(i + 1), sx + SIZE / 2, y + 6,
-                    selected ? 0xFFFFFF : 0x777777);
+            g.drawString(mc.font, String.valueOf(i + 1), sx + 3, y + 3, 0xAAAAAA, false);
         }
 
-        g.drawString(mc.font, "COMBATE", x0 + SLOTS * SIZE + 8, y + 6, accent, true);
+        // ---- Barra de energia (Chroma / Pulse) ----
+        if (pc.hasEnergy()) {
+            int by = y - 12;
+            g.fill(x0, by, x0 + barWidth, by + 9, 0xAA000000);
+            float ratio = ClientClassData.maxEnergy <= 0 ? 0
+                    : Math.min(1.0F, ClientClassData.energy / (float) ClientClassData.maxEnergy);
+            g.fill(x0 + 1, by + 1, x0 + 1 + (int) ((barWidth - 2) * ratio), by + 8, dim);
+            g.drawCenteredString(mc.font,
+                    pc.energyName() + " " + ClientClassData.energy + "/" + ClientClassData.maxEnergy,
+                    g.guiWidth() / 2, by + 1, 0xFFFFFF);
+        }
+
+        // ---- Nivel (esquerda) e XP (direita) ----
+        String levelText = "Nv " + ClientClassData.level;
+        g.drawString(mc.font, levelText, x0 - 8 - mc.font.width(levelText), y + 6, 0xFFFFFF, true);
+        g.drawString(mc.font, "COMBATE", x0 + barWidth + 8, y, accent, true);
+        String xpText = ClientClassData.level >= LevelManager.MAX_LEVEL ? "MAX"
+                : "XP " + ClientClassData.xp + "/" + LevelManager.xpForNext(ClientClassData.level);
+        g.drawString(mc.font, xpText, x0 + barWidth + 8, y + 11, 0xAAAAAA, true);
+
+        // ---- Nome da habilidade que acabou de ser apertada ----
+        int slot = ClientClassData.lastPressedSlot;
+        if (slot >= 0 && slot < abilities.size()
+                && System.currentTimeMillis() - ClientClassData.lastPressedMs < 2500) {
+            Ability a = abilities.get(slot);
+            String text = ClientClassData.level < a.unlockLevel
+                    ? a.displayName + " - desbloqueia no nivel " + a.unlockLevel
+                    : a.displayName + " - " + a.cost + " " + pc.energyName();
+            g.drawCenteredString(mc.font, text, g.guiWidth() / 2, y - 26, 0xFFFFFF);
+        }
     }
 
     private static void outline(GuiGraphics g, int x, int y, int w, int h, int color) {

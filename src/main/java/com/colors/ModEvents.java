@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -21,7 +22,7 @@ public class ModEvents {
         }
     }
 
-    // Mantem a origem depois de morrer
+    // Mantem origem, nivel e XP depois de morrer
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
         event.getOriginal().reviveCaps();
@@ -35,6 +36,7 @@ public class ModEvents {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             ClassManager.applyAttributes(player);
+            EnergyManager.fill(player);
             ClassManager.sync(player);
         }
     }
@@ -44,7 +46,17 @@ public class ModEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             ClassManager.applyAttributes(player);
             player.setHealth(player.getMaxHealth());
+            EnergyManager.fill(player);
             ClassManager.sync(player);
+        }
+    }
+
+    // Regenera Chroma/Pulse (a cada 5 ticks, so no servidor)
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player
+                && player.tickCount % 5 == 0) {
+            EnergyManager.tick(player);
         }
     }
 }
