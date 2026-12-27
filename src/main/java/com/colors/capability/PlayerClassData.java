@@ -4,6 +4,8 @@ import com.colors.data.Ability;
 import com.colors.data.PlayerClass;
 import net.minecraft.nbt.CompoundTag;
 
+import java.util.UUID;
+
 public class PlayerClassData {
     // ---- Salvo no personagem ----
     private PlayerClass playerClass = PlayerClass.NONE;
@@ -57,6 +59,14 @@ public class PlayerClassData {
 
     public long getBubbleEnd() { return bubbleEnd; }
     public void setBubbleEnd(long bubbleEnd) { this.bubbleEnd = bubbleEnd; }
+
+    private UUID lastTarget = null;    // ultima criatura que o jogador atacou
+    private long lastTargetTick = 0;
+
+    public UUID getLastTarget() { return lastTarget; }
+    public void setLastTarget(UUID lastTarget) { this.lastTarget = lastTarget; }
+    public long getLastTargetTick() { return lastTargetTick; }
+    public void setLastTargetTick(long lastTargetTick) { this.lastTargetTick = lastTargetTick; }
 
     private int leapPhase = 0;       // 0 = nada, 1 = subindo, 2 = em voo
     private long leapStart = 0;

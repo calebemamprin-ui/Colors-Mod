@@ -3,6 +3,7 @@ package com.colors.combat;
 import com.colors.ClassManager;
 import com.colors.ColorsMod;
 import com.colors.capability.PlayerClassData;
+import com.colors.data.PlayerClass;
 import com.colors.item.RedShieldItem;
 import com.colors.item.RedSwordItem;
 import net.minecraft.core.particles.ParticleTypes;
@@ -33,6 +34,11 @@ public class AuraEvents {
         }
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
+
+        // Red e imune a fogo: nao fica pegando fogo
+        if (data.getPlayerClass() == PlayerClass.RED && player.isOnFire()) {
+            player.clearFire();
+        }
 
         // Armas do Red imbuidas: chamas na espada e no escudo
         if (now < data.getImbueEnd()) {

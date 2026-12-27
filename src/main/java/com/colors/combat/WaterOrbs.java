@@ -1,6 +1,9 @@
 package com.colors.combat;
 
+import com.colors.ClassManager;
 import com.colors.ColorsMod;
+import com.colors.LevelManager;
+import com.colors.capability.PlayerClassData;
 import com.colors.particle.ModParticles;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -9,6 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.monster.Enemy;
@@ -32,12 +36,17 @@ import java.util.UUID;
 /**
  * Esferas d'Agua teleguiadas. Nao sao entidades: o servidor guarda uma lista de esferas
  * e move cada uma todo tick, perseguindo o alvo. O visual sao particulas proprias do mod.
+ *
+ * Alvo: primeiro quem o dono atacou por ultimo (ate 10 segundos atras, mob OU jogador);
+ * se nao houver, os inimigos mais proximos (monstros, depois jogadores, depois outros).
+ * Quando tem alvo, a esfera so explode nele (nao em quem estiver no caminho).
  */
 @Mod.EventBusSubscriber(modid = ColorsMod.MODID)
 public class WaterOrbs {
-    private static final int MAX_AGE = 90;       // 4,5 segundos
+    private static final int MAX_AGE = 90;        // 4,5 segundos
+    private static final int RECENT_TICKS = 200;  // "ultimo alvo" vale por 10 segundos
     private static final double MAX_SPEED = 1.0;
-    private static final double TURN = 0.18;     // quanto ela vira em direcao ao alvo por tick
+    private static final double TURN = 0.18;      // quanto ela vira em direcao ao alvo por tick
 
     private static final List<Orb> ORBS = new ArrayList<>();
 
@@ -65,11 +74,35 @@ public class WaterOrbs {
         }
     }
 
+    /** Alvo "automatico": criatura viva, que nao seja o dono nem um pet domesticado. Jogadores valem. */
     private static boolean isValidTarget(LivingEntity e, ServerPlayer owner) {
-        if (e == owner || !e.isAlive() || e instanceof Player || !e.attackable()) {
+        if (e == owner || !e.isAlive() || e.isSpectator() || !e.attackable()) {
             return false;
         }
         return !(e instanceof TamableAnimal && ((TamableAnimal) e).isTame());
+    }
+
+    /** Ultima criatura que o dono atacou (recentemente e ao alcance), ou null. */
+    private static LivingEntity priorityTarget(ServerLevel level, ServerPlayer owner, double maxDist) {
+        PlayerClassData data = ClassManager.getData(owner);
+        if (data == null || data.getLastTarget() == null
+                || level.getGameTime() - data.getLastTargetTick() > RECENT_TICKS) {
+            return null;
+        }
+        Entity e = level.getEntity(data.getLastTarget());
+        if (!(e instanceof LivingEntity)) {
+            return null;
+        }
+        LivingEntity target = (LivingEntity) e;
+        if (target == owner || !target.isAlive() || target.isSpectator()
+                || target.distanceToSqr(owner) > maxDist * maxDist) {
+            return null;
+        }
+        return target;
+    }
+
+    private static int category(LivingEntity e) {
+        return e instanceof Enemy ? 0 : (e instanceof Player ? 1 : 2);
     }
 
     public static void launch(ServerPlayer player, double mult, int lvl) {
@@ -77,12 +110,13 @@ public class WaterOrbs {
         int count = Math.min(3 + lvl / 20, 6);
         double seek = Math.min(24.0 + lvl * 0.3, 40.0);
         double splash = Math.min(1.0 + lvl * 0.03, 2.5);
-        double power = com.colors.LevelManager.destructionPower(lvl) * 0.25;
+        double power = LevelManager.destructionPower(lvl) * 0.25;
 
-        // Inimigos primeiro (do mais perto para o mais longe)
+        // Todas as esferas vao no ultimo alvo atacado; sem ele, se dividem entre os inimigos mais proximos
+        LivingEntity priority = priorityTarget(level, player, seek * 1.5);
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(seek), e -> isValidTarget(e, player));
-        candidates.sort(Comparator.comparingInt((LivingEntity e) -> e instanceof Enemy ? 0 : 1)
+        candidates.sort(Comparator.comparingInt(WaterOrbs::category)
                 .thenComparingDouble(e -> e.distanceToSqr(player)));
 
         Vec3 eye = player.getEyePosition();
@@ -92,7 +126,8 @@ public class WaterOrbs {
             double spread = i - (count - 1) / 2.0;
             Vec3 pos = eye.add(look.scale(0.8)).add(b[0].scale(spread * 0.45)).add(0, -0.1, 0);
             Vec3 vel = look.scale(0.4).add(b[0].scale(spread * 0.22)).add(b[1].scale(0.12));
-            LivingEntity target = candidates.isEmpty() ? null : candidates.get(i % candidates.size());
+            LivingEntity target = priority != null ? priority
+                    : (candidates.isEmpty() ? null : candidates.get(i % candidates.size()));
             ORBS.add(new Orb(level, player.getUUID(), pos, vel, target, (float) (6.0 * mult), splash, power));
         }
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -121,17 +156,19 @@ public class WaterOrbs {
                 continue;
             }
 
-            // Procura outro alvo se o atual morreu
+            // Se o alvo morreu: vai no ultimo alvo atacado pelo dono, senao no mais proximo
             if (o.target == null || !o.target.isAlive() || o.target.level() != level) {
-                LivingEntity best = null;
-                double bestDist = Double.MAX_VALUE;
-                List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class,
-                        new AABB(o.pos, o.pos).inflate(16.0), e -> isValidTarget(e, owner));
-                for (LivingEntity e : near) {
-                    double d = e.position().distanceToSqr(o.pos);
-                    if (d < bestDist) {
-                        best = e;
-                        bestDist = d;
+                LivingEntity best = priorityTarget(level, owner, 48.0);
+                if (best == null) {
+                    double bestDist = Double.MAX_VALUE;
+                    List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class,
+                            new AABB(o.pos, o.pos).inflate(16.0), e -> isValidTarget(e, owner));
+                    for (LivingEntity e : near) {
+                        double d = e.position().distanceToSqr(o.pos);
+                        if (d < bestDist) {
+                            best = e;
+                            bestDist = d;
+                        }
                     }
                 }
                 o.target = best;
@@ -152,13 +189,15 @@ public class WaterOrbs {
                 o.vel = o.vel.scale(1.05);
             }
 
-            // Movimento e colisoes
+            // Movimento e colisoes (com alvo definido, so explode nele; sem alvo, em qualquer inimigo)
             Vec3 next = o.pos.add(o.vel);
             BlockHitResult blockHit = level.clip(new ClipContext(o.pos, next, ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, owner));
             LivingEntity hitEntity = null;
             List<LivingEntity> sweep = level.getEntitiesOfClass(LivingEntity.class,
-                    new AABB(o.pos, next).inflate(0.5), e -> e != owner && isValidTarget(e, owner));
+                    new AABB(o.pos, next).inflate(0.5),
+                    e -> e != owner && e.isAlive()
+                            && (o.target != null ? e == o.target : isValidTarget(e, owner)));
             for (LivingEntity e : sweep) {
                 if (e.getBoundingBox().inflate(0.3).clip(o.pos, next).isPresent()
                         || e.getBoundingBox().inflate(0.3).contains(next)) {

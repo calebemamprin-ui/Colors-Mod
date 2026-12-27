@@ -76,6 +76,7 @@ public enum PlayerClass {
                         + "Armadura: +" + Math.round(armor) + "\n"
                         + "Dano: +" + Math.round(damage) + "\n"
                         + "Velocidade: +" + Math.round(speed * 100) + "%\n"
-                        + "Resist\u00eancia a empurr\u00e3o: +" + Math.round(knockbackResistance * 100) + "%");
+                        + "Resist\u00eancia a empurr\u00e3o: +" + Math.round(knockbackResistance * 100) + "%"
+                        + (this == RED ? "\nImunidade a fogo e lava" : ""));
     }
 }
