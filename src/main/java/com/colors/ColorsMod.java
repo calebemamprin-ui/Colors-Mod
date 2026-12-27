@@ -4,6 +4,7 @@ import com.colors.capability.PlayerClassData;
 import com.colors.item.ModCreativeTabs;
 import com.colors.item.ModItems;
 import com.colors.network.ModNetwork;
+import com.colors.particle.ModParticles;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -20,6 +21,7 @@ public class ColorsMod {
         modBus.addListener(this::registerCapabilities);
         ModItems.ITEMS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
+        ModParticles.PARTICLES.register(modBus);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

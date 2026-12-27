@@ -1,5 +1,6 @@
 package com.colors.combat;
 
+import com.colors.particle.ModParticles;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -143,6 +144,8 @@ public class Effects {
     /** Impacto de agua. */
     public static void waterImpact(ServerLevel level, Vec3 pos, double radius) {
         burst(level, pos, ParticleTypes.SPLASH, (int) (25 + radius * 12), radius * 0.5, 0.2);
+        burst(level, pos, ModParticles.WATER_BLOB.get(), (int) (15 + radius * 8), radius * 0.5, 0.15);
+        burst(level, pos, ModParticles.FOAM.get(), 5, radius * 0.4, 0.04);
         burst(level, pos, WATER_DUST, (int) (15 + radius * 8), radius * 0.5, 0.1);
         burst(level, pos, ParticleTypes.BUBBLE_POP, 10, radius * 0.4, 0.05);
         burst(level, pos, ParticleTypes.CLOUD, 6, radius * 0.3, 0.03);
@@ -181,6 +184,9 @@ public class Effects {
             if (i % 2 == 0) {
                 level.sendParticles(LIGHTNING_DUST, p.x, p.y, p.z, 1, 0, 0, 0, 0.0);
             }
+            if (i % 3 == 0) {
+                level.sendParticles(ModParticles.SPARK.get(), p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0.0);
+            }
         }
     }
 
@@ -208,6 +214,22 @@ public class Effects {
         for (int i = 0; i <= n; i++) {
             Vec3 p = from.add(step.scale(i));
             level.sendParticles(GUN_DUST, p.x, p.y, p.z, 1, 0, 0, 0, 0.0);
+        }
+    }
+
+    /** Parede de agua da Onda de Mare: bolhas grandes em tres alturas e espuma na crista, todas avancando. */
+    public static void waveWall(ServerLevel level, Vec3 origin, Vec3 dir, Vec3 right, double reach, double halfWidth) {
+        double[] heights = {0.5, 1.5, 2.5};
+        for (double d = 1.0; d <= reach; d += 1.6) {
+            for (double w = -halfWidth; w <= halfWidth; w += 1.5) {
+                Vec3 base = origin.add(dir.scale(d)).add(right.scale(w));
+                for (double h : heights) {
+                    level.sendParticles(ModParticles.WATER_WAVE.get(), base.x, base.y + h, base.z, 0,
+                            dir.x, 0.05, dir.z, 0.35);
+                }
+                level.sendParticles(ModParticles.FOAM.get(), base.x, base.y + 3.2, base.z, 0,
+                        dir.x, 0.08, dir.z, 0.3);
+            }
         }
     }
 }

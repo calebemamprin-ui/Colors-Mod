@@ -7,6 +7,7 @@ import com.colors.combat.Targeting.Hit;
 import com.colors.data.Ability;
 import com.colors.network.CooldownPacket;
 import com.colors.network.ModNetwork;
+import com.colors.particle.ModParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -69,12 +70,12 @@ public class AbilityHandler {
             case HEAL -> heal(player, mult);
             case FLAME_DASH -> flameDash(player, mult, lvl);
             case IGNEOUS_BLAST -> igneousBlast(player, mult, lvl);
-            case WATER_JET -> waterJet(player, mult, lvl);
+            case WATER_ORBS -> waterOrbs(player, mult, lvl);
             case LIGHTNING_DASH -> lightningDash(player, mult, lvl);
             case WATER_BUBBLE -> waterBubble(player, data, now, lvl);
             case OVERCHARGE -> overcharge(player, data, now, lvl);
             case TIDAL_WAVE -> tidalWave(player, mult, lvl);
-            case THUNDER_CHAIN -> thunderChain(player, mult, lvl);
+            case THUNDER_IMPACT -> thunderImpact(player, data, now, lvl);
             default -> false;
         };
         if (!success) {
@@ -334,38 +335,81 @@ public class AbilityHandler {
 
     // =================================================================== BLUE
 
-    /** Jato de agua: empurra, apaga o fogo e, com o nivel, alcanca mais longe e lava blocos fracos. */
-    private static boolean waterJet(ServerPlayer player, double mult, int lvl) {
-        ServerLevel level = player.serverLevel();
-        Vec3 eye = player.getEyePosition();
-        Vec3 look = player.getLookAngle();
-
-        double range = Math.min(20.0 + lvl * 0.25, 32.0);
-        double thickness = Math.min(0.12 + lvl * 0.006, 0.4);
-        double splash = Math.min(1.0 + lvl * 0.05, 3.0);
-        double power = LevelManager.destructionPower(lvl) * 0.3;
-
-        Hit hit = Targeting.trace(player, range);
-        Vec3 end = hit != null ? hit.pos() : eye.add(look.scale(range));
-        Vec3 start = eye.add(0, -0.25, 0).add(look.scale(0.8));
-        Effects.waterBeam(level, start, end, thickness);
-
-        if (hit != null) {
-            DestructionHelper.destroySphere(level, player, hit.pos(), splash, power);
-            List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class,
-                    new AABB(hit.pos(), hit.pos()).inflate(splash), e -> e != player && e.isAlive());
-            for (LivingEntity e : near) {
-                e.hurt(player.damageSources().playerAttack(player), (float) (5.0 * mult));
-                e.clearFire();
-                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
-                e.setDeltaMovement(e.getDeltaMovement().add(look.x * 0.9, 0.25, look.z * 0.9));
-                e.hurtMarked = true;
-            }
-            Effects.waterImpact(level, hit.pos(), splash);
-        }
-        Effects.burst(level, start, ParticleTypes.SPLASH, 12, 0.2, 0.1);
-        sound(level, player.position(), SoundEvents.GENERIC_SPLASH, 1.0F, 1.3F);
+    /** Esferas d'Agua teleguiadas (a logica de movimento esta em WaterOrbs). */
+    private static boolean waterOrbs(ServerPlayer player, double mult, int lvl) {
+        WaterOrbs.launch(player, mult, lvl);
         return true;
+    }
+
+    /** Pulao gigante: o resto (lancamento e explosao) acontece no LeapEvents. */
+    private static boolean thunderImpact(ServerPlayer player, PlayerClassData data, long now, int lvl) {
+        if (data.getLeapPhase() != 0) {
+            message(player, "Impacto j\u00e1 em andamento!");
+            return false;
+        }
+        ServerLevel level = player.serverLevel();
+        Vec3 dir = flatDirection(player);
+        double vy = Math.min(1.3 + lvl * 0.01, 1.7);
+        player.setDeltaMovement(dir.x * 0.3, vy, dir.z * 0.3);
+        player.hurtMarked = true;
+        player.fallDistance = 0;
+        data.setLeapPhase(1);
+        data.setLeapStart(now);
+        data.setLeapMaxY(player.getY());
+
+        Vec3 feet = player.position();
+        Effects.ring(level, feet.add(0, 0.1, 0), 1.8, 28, Effects.LIGHTNING_DUST);
+        Effects.shockwave(level, feet.add(0, 0.2, 0), 2.5, 20, ModParticles.SPARK.get());
+        Effects.burst(level, feet.add(0, 0.3, 0), ParticleTypes.ELECTRIC_SPARK, 30, 0.6, 0.3);
+        sound(level, feet, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.8F, 1.6F);
+        return true;
+    }
+
+    /** Explosao de raios no ponto de impacto (chamada pelo LeapEvents quando o Blue colide). */
+    public static void thunderExplosion(ServerPlayer player, int lvl) {
+        ServerLevel level = player.serverLevel();
+        Vec3 pos = player.position().add(0, 0.4, 0);
+        double mult = LevelManager.powerMultiplier(lvl);
+        double radius = Math.min(3.5 + lvl * 0.08, 8.0);
+        double blockRadius = Math.min(2.5 + lvl * 0.06, 6.0);
+        double power = LevelManager.destructionPower(lvl) * 0.8;
+
+        DestructionHelper.destroySphere(level, player, pos, blockRadius, power);
+
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
+                new AABB(pos, pos).inflate(radius), e -> e != player && e.isAlive());
+        for (LivingEntity e : targets) {
+            double dist = e.position().distanceTo(pos);
+            if (dist > radius) {
+                continue;
+            }
+            double falloff = 1.0 - 0.5 * (dist / radius);
+            e.hurt(player.damageSources().playerAttack(player), (float) (18.0 * mult * falloff));
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2));
+            Vec3 push = e.position().subtract(pos);
+            if (push.horizontalDistanceSqr() > 1.0E-4) {
+                e.knockback(1.0, -push.x, -push.z);
+            }
+        }
+
+        // Visual: raio central, raios que se espalham em estrela, raios caindo em volta e onda de faiscas
+        strike(level, pos);
+        Vec3 core = pos.add(0, 0.5, 0);
+        for (int i = 0; i < 8; i++) {
+            double a = 2 * Math.PI * i / 8 + level.random.nextDouble() * 0.3;
+            Effects.lightning(level, core, pos.add(Math.cos(a) * radius, 0.3, Math.sin(a) * radius), 0.8);
+        }
+        for (int i = 0; i < 3; i++) {
+            double a = level.random.nextDouble() * 2 * Math.PI;
+            double r = radius * (0.5 + level.random.nextDouble() * 0.5);
+            strike(level, pos.add(Math.cos(a) * r, 0, Math.sin(a) * r));
+        }
+        Effects.ring(level, pos.add(0, 0.2, 0), radius, 40, Effects.LIGHTNING_DUST);
+        Effects.shockwave(level, pos.add(0, 0.3, 0), radius, 40, ModParticles.SPARK.get());
+        Effects.burst(level, core, ParticleTypes.ELECTRIC_SPARK, 70, radius * 0.4, 0.4);
+        Effects.burst(level, core, ParticleTypes.FLASH, 1, 0.0, 0.0);
+        player.fallDistance = 0;
+        sound(level, pos, SoundEvents.GENERIC_EXPLODE, 1.2F, 1.2F);
     }
 
     /** Teleporte em alta velocidade com rastro de raios; o alcance cresce com o nivel. */
@@ -508,68 +552,11 @@ public class AbilityHandler {
             e.hurtMarked = true;
         }
 
-        // Visual: parede de agua avancando
-        for (double d = 1; d <= reach; d += 2.0) {
-            for (double w = -halfWidth; w <= halfWidth; w += 1.6) {
-                Vec3 p = origin.add(dir.scale(d)).add(right.scale(w)).add(0, 0.4, 0);
-                level.sendParticles(Effects.WATER_DUST, p.x, p.y + 0.6, p.z, 2, 0.2, 0.5, 0.2, 0.0);
-                level.sendParticles(ParticleTypes.SPLASH, p.x, p.y, p.z, 0, dir.x, 0.3, dir.z, 0.5);
-                if (((int) (d / 2.0) + (int) (w / 1.6)) % 2 == 0) {
-                    level.sendParticles(ParticleTypes.CLOUD, p.x, p.y + 1.2, p.z, 1, 0.2, 0.2, 0.2, 0.02);
-                }
-            }
-        }
+        // Visual: parede de agua avancando (particulas proprias, grandes e brilhantes)
+        Effects.waveWall(level, origin, dir, right, reach, halfWidth);
         Effects.burst(level, origin.add(dir.scale(1.0)).add(0, 0.5, 0), ParticleTypes.SPLASH, 40, 0.8, 0.3);
         sound(level, origin, SoundEvents.GENERIC_SPLASH, 1.6F, 0.6F);
         sound(level, origin, SoundEvents.PLAYER_SPLASH, 1.2F, 0.7F);
-        return true;
-    }
-
-    /** Raio do ceu no alvo que salta para os inimigos proximos. */
-    private static boolean thunderChain(ServerPlayer player, double mult, int lvl) {
-        Hit hit = Targeting.trace(player, Math.min(30.0 + lvl * 0.3, 45.0));
-        if (hit == null) {
-            message(player, "Sem alvo ao alcance!");
-            return false;
-        }
-        ServerLevel level = player.serverLevel();
-        Vec3 pos = hit.pos();
-        strike(level, pos);
-
-        double radius = Math.min(2.0 + lvl * 0.05, 5.0);
-        double blockRadius = Math.min(1.5 + lvl * 0.03, 3.5);
-        DestructionHelper.destroySphere(level, player, pos, blockRadius, LevelManager.destructionPower(lvl) * 0.6);
-
-        Set<LivingEntity> struck = new HashSet<>();
-        List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class,
-                new AABB(pos, pos).inflate(radius), e -> e != player && e.isAlive());
-        for (LivingEntity e : near) {
-            e.hurt(player.damageSources().playerAttack(player), (float) (14.0 * mult));
-            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
-            struck.add(e);
-        }
-        Effects.burst(level, pos, ParticleTypes.ELECTRIC_SPARK, 50, radius * 0.5, 0.3);
-        Effects.burst(level, pos, ParticleTypes.FLASH, 1, 0.0, 0.0);
-        Effects.ring(level, pos.add(0, 0.2, 0), radius, 30, Effects.LIGHTNING_DUST);
-
-        // Salta de inimigo em inimigo, perdendo forca a cada salto
-        int jumps = Math.min(3 + lvl / 10, 8);
-        Vec3 current = pos;
-        double damage = 14.0 * mult;
-        for (int i = 0; i < jumps; i++) {
-            LivingEntity next = Targeting.nearest(level, player, current, 8.0, struck);
-            if (next == null) {
-                break;
-            }
-            Vec3 target = next.position().add(0, next.getBbHeight() / 2.0, 0);
-            Effects.lightning(level, current, target, 0.5);
-            damage *= 0.75;
-            next.hurt(player.damageSources().playerAttack(player), (float) damage);
-            next.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
-            Effects.burst(level, target, ParticleTypes.ELECTRIC_SPARK, 12, 0.3, 0.2);
-            struck.add(next);
-            current = target;
-        }
         return true;
     }
 

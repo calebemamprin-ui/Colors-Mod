@@ -58,6 +58,20 @@ public class PlayerClassData {
     public long getBubbleEnd() { return bubbleEnd; }
     public void setBubbleEnd(long bubbleEnd) { this.bubbleEnd = bubbleEnd; }
 
+    private int leapPhase = 0;       // 0 = nada, 1 = subindo, 2 = em voo
+    private long leapStart = 0;
+    private long leapLaunch = 0;
+    private double leapMaxY = 0;
+
+    public int getLeapPhase() { return leapPhase; }
+    public void setLeapPhase(int leapPhase) { this.leapPhase = leapPhase; }
+    public long getLeapStart() { return leapStart; }
+    public void setLeapStart(long leapStart) { this.leapStart = leapStart; }
+    public long getLeapLaunch() { return leapLaunch; }
+    public void setLeapLaunch(long leapLaunch) { this.leapLaunch = leapLaunch; }
+    public double getLeapMaxY() { return leapMaxY; }
+    public void setLeapMaxY(double leapMaxY) { this.leapMaxY = leapMaxY; }
+
     public long getCooldownEnd(int abilityId) {
         return (abilityId >= 0 && abilityId < cooldownEnd.length) ? cooldownEnd[abilityId] : 0;
     }

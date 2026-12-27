@@ -1,0 +1,28 @@
+package com.colors.client;
+
+import com.colors.ColorsMod;
+import com.colors.client.particle.GlowParticle;
+import com.colors.particle.ModParticles;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Liga cada particula do mod ao seu desenho. Parametros: tamanho, duracao (ticks), gravidade, atrito. */
+@Mod.EventBusSubscriber(modid = ColorsMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public class ClientParticles {
+
+    @SubscribeEvent
+    public static void onRegisterProviders(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(ModParticles.WATER_BLOB.get(),
+                sprites -> new GlowParticle.Provider(sprites, 0.22F, 16, 0.02F, 0.92F));
+        event.registerSpriteSet(ModParticles.WATER_WAVE.get(),
+                sprites -> new GlowParticle.Provider(sprites, 0.75F, 24, 0.0F, 0.93F));
+        event.registerSpriteSet(ModParticles.WATER_ORB.get(),
+                sprites -> new GlowParticle.Provider(sprites, 0.38F, 4, 0.0F, 0.9F));
+        event.registerSpriteSet(ModParticles.FOAM.get(),
+                sprites -> new GlowParticle.Provider(sprites, 0.6F, 26, -0.01F, 0.95F));
+        event.registerSpriteSet(ModParticles.SPARK.get(),
+                sprites -> new GlowParticle.Provider(sprites, 0.3F, 8, 0.0F, 0.9F));
+    }
+}

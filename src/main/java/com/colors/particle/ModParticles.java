@@ -1,0 +1,30 @@
+package com.colors.particle;
+
+import com.colors.ColorsMod;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+/** Particulas proprias do mod (as texturas ficam em assets/colors/textures/particle). */
+public class ModParticles {
+    public static final DeferredRegister<ParticleType<?>> PARTICLES =
+            DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, ColorsMod.MODID);
+
+    /** Gota/bolha de agua pequena (rastros e respingos). */
+    public static final RegistryObject<SimpleParticleType> WATER_BLOB =
+            PARTICLES.register("water_blob", () -> new SimpleParticleType(false));
+    /** Bolha de agua GRANDE (parede da Onda de Mare). */
+    public static final RegistryObject<SimpleParticleType> WATER_WAVE =
+            PARTICLES.register("water_wave", () -> new SimpleParticleType(false));
+    /** Nucleo brilhante das Esferas d'Agua. */
+    public static final RegistryObject<SimpleParticleType> WATER_ORB =
+            PARTICLES.register("water_orb", () -> new SimpleParticleType(false));
+    /** Espuma branca. */
+    public static final RegistryObject<SimpleParticleType> FOAM =
+            PARTICLES.register("foam", () -> new SimpleParticleType(false));
+    /** Brilho eletrico em forma de estrela (raios). */
+    public static final RegistryObject<SimpleParticleType> SPARK =
+            PARTICLES.register("spark", () -> new SimpleParticleType(false));
+}

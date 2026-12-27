@@ -29,8 +29,8 @@ public enum Ability {
             "Explosao que destroi blocos conforme seu nivel."),
 
     // ---- BLUE (agua e super velocidade) ----
-    WATER_JET(PlayerClass.BLUE, "Jato d'\u00c1gua", "water_jet", 1, 10, 20,
-            "Jato de agua em pressao: empurra e apaga o fogo. Cresce com o nivel."),
+    WATER_ORBS(PlayerClass.BLUE, "Esferas d'\u00c1gua", "water_orbs", 1, 15, 40,
+            "Esferas de agua teleguiadas que perseguem os inimigos. Cresce com o nivel."),
     LIGHTNING_DASH(PlayerClass.BLUE, "Rel\u00e2mpago Veloz", "lightning_dash", 1, 20, 50,
             "Teleporta em alta velocidade deixando um rastro de raios."),
     WATER_BUBBLE(PlayerClass.BLUE, "Bolha Protetora", "water_bubble", 3, 30, 240,
@@ -39,8 +39,8 @@ public enum Ability {
             "Velocidade extrema e municao eletrica por um tempo."),
     TIDAL_WAVE(PlayerClass.BLUE, "Onda de Mar\u00e9", "tidal_wave", 8, 50, 300,
             "Onda gigante que arrasta inimigos e destroi blocos fracos."),
-    THUNDER_CHAIN(PlayerClass.BLUE, "Trov\u00e3o em Cadeia", "thunder_chain", 12, 70, 500,
-            "Um raio cai no alvo e salta de inimigo em inimigo.");
+    THUNDER_IMPACT(PlayerClass.BLUE, "Impacto Trovejante", "thunder_impact", 12, 70, 600,
+            "Salto gigante: ao cair, voce e lancado para onde olha e explode em raios.");
 
     public final PlayerClass owner;
     public final String displayName;
