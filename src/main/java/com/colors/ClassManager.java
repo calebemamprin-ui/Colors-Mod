@@ -4,6 +4,7 @@ import com.colors.capability.ModCapabilities;
 import com.colors.capability.PlayerClassData;
 import com.colors.client.ClientClassData;
 import com.colors.data.PlayerClass;
+import com.colors.item.ModItems;
 import com.colors.network.ModNetwork;
 import com.colors.network.SyncClassPacket;
 import net.minecraft.network.chat.Component;
@@ -13,6 +14,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.UUID;
 
@@ -68,9 +70,24 @@ public class ClassManager {
             applyAttributes(player);
             player.setHealth(player.getMaxHealth());
             EnergyManager.fill(player);
-            player.sendSystemMessage(Component.literal("Voce agora e ").append(chosen.coloredName()).append("!"));
+            giveStarterItems(player);
+            player.sendSystemMessage(Component.literal("Voc\u00ea agora \u00e9 ").append(chosen.coloredName()).append("!"));
         }
         sync(player);
+    }
+
+    /** Entrega as armas da origem (Red: espada e escudo). Tambem usado por /colors kit. */
+    public static void giveStarterItems(ServerPlayer player) {
+        if (getPlayerClass(player) == PlayerClass.RED) {
+            give(player, new ItemStack(ModItems.RED_SWORD.get()));
+            give(player, new ItemStack(ModItems.RED_SHIELD.get()));
+        }
+    }
+
+    private static void give(ServerPlayer player, ItemStack stack) {
+        if (!player.getInventory().add(stack)) {
+            player.drop(stack, false);
+        }
     }
 
     /** Usado pelo comando de teste. */

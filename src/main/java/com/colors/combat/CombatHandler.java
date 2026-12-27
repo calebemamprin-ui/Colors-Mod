@@ -2,6 +2,7 @@ package com.colors.combat;
 
 import com.colors.ClassManager;
 import com.colors.capability.PlayerClassData;
+import com.colors.item.RedSwordItem;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -60,7 +61,11 @@ public class CombatHandler {
         target.invulnerableTime = 0; // permite acertar varios socos seguidos
         boolean hurt = target.hurt(player.damageSources().playerAttack(player), damage);
 
+        boolean withSword = player.getMainHandItem().getItem() instanceof RedSwordItem;
         if (hurt) {
+            if (withSword) {
+                target.setSecondsOnFire(3);
+            }
             boolean finisher = (step == MAX_COMBO - 1);
             if (finisher) {
                 float yawRad = player.getYRot() * ((float) Math.PI / 180F);
@@ -75,6 +80,14 @@ public class CombatHandler {
             if (player.level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.5), target.getZ(),
                         finisher ? 15 : 5, 0.3, 0.3, 0.3, 0.1);
+                if (withSword) {
+                    serverLevel.sendParticles(ParticleTypes.FLAME, target.getX(), target.getY(0.5), target.getZ(),
+                            finisher ? 20 : 8, 0.3, 0.3, 0.3, 0.05);
+                    if (finisher) {
+                        serverLevel.sendParticles(ParticleTypes.SWEEP_ATTACK, target.getX(), target.getY(0.5),
+                                target.getZ(), 1, 0, 0, 0, 0);
+                    }
+                }
             }
         }
 

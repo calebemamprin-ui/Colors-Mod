@@ -4,11 +4,9 @@ import com.colors.ClassManager;
 import com.colors.LevelManager;
 import com.colors.capability.PlayerClassData;
 import com.colors.data.Ability;
-import com.colors.data.PlayerClass;
 import com.colors.network.CooldownPacket;
 import com.colors.network.ModNetwork;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -51,7 +49,7 @@ public class AbilityHandler {
         long now = player.level().getGameTime();
 
         if (data.getLevel() < ability.unlockLevel) {
-            message(player, ability.displayName + " desbloqueia no nivel " + ability.unlockLevel);
+            message(player, ability.displayName + " desbloqueia no n\u00edvel " + ability.unlockLevel);
             return;
         }
         long remaining = data.getCooldownEnd(ability.ordinal()) - now;
@@ -64,13 +62,14 @@ public class AbilityHandler {
             return;
         }
 
-        double mult = LevelManager.powerMultiplier(data.getLevel());
+        int lvl = data.getLevel();
+        double mult = LevelManager.powerMultiplier(lvl);
         boolean success = switch (ability) {
-            case FIRE_BOLT -> fireBolt(player, mult);
-            case FLAME_BURST -> flameBurst(player, mult);
+            case FIRE_BOLT -> fireBolt(player, mult, lvl);
+            case FLAME_BURST -> flameBurst(player, mult, lvl);
             case HEAL -> heal(player, mult);
-            case FLAME_DASH -> flameDash(player, mult, data.getLevel());
-            case CRIMSON_BLAST -> crimsonBlast(player, mult, data.getLevel());
+            case FLAME_DASH -> flameDash(player, mult, lvl);
+            case IGNEOUS_BLAST -> igneousBlast(player, mult, lvl);
             default -> false;
         };
         if (!success) {
@@ -85,55 +84,112 @@ public class AbilityHandler {
 
     // ---------------------------------------------------------------- RED
 
-    private static boolean fireBolt(ServerPlayer player, double mult) {
+    /** Alcance, espessura, explosao de impacto e destruicao crescem com o nivel. */
+    private static boolean fireBolt(ServerPlayer player, double mult, int lvl) {
         ServerLevel level = player.serverLevel();
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
-        Hit hit = trace(player, 25.0);
-        Vec3 end = hit != null ? hit.pos() : eye.add(look.scale(25.0));
 
-        Vec3 start = eye.add(0, -0.2, 0).add(look.scale(0.8));
-        trail(level, start, end, ParticleTypes.FLAME);
+        double range = Math.min(25.0 + lvl * 0.3, 45.0);
+        double thickness = Math.min(0.15 + lvl * 0.01, 0.55);
+        double impactRadius = Math.min(1.0 + lvl * 0.07, 4.0);
+        double power = LevelManager.destructionPower(lvl) * 0.6;
+
+        Hit hit = trace(player, range);
+        Vec3 end = hit != null ? hit.pos() : eye.add(look.scale(range));
+        Vec3 start = eye.add(0, -0.25, 0).add(look.scale(0.8));
+        Effects.beam(level, start, end, thickness);
+        Effects.burst(level, start, ParticleTypes.FLAME, 8, 0.15, 0.05);
 
         if (hit != null) {
-            if (hit.entity() != null) {
-                hit.entity().hurt(player.damageSources().playerAttack(player), (float) (6.0 * mult));
-                hit.entity().setSecondsOnFire(4);
+            DestructionHelper.destroySphere(level, player, hit.pos(), impactRadius, power);
+
+            LivingEntity direct = hit.entity();
+            if (direct != null) {
+                direct.hurt(player.damageSources().playerAttack(player), (float) (6.0 * mult));
+                direct.setSecondsOnFire(5);
             }
-            level.sendParticles(ParticleTypes.LAVA, end.x, end.y, end.z, 6, 0.2, 0.2, 0.2, 0.0);
-            level.sendParticles(ParticleTypes.SMOKE, end.x, end.y, end.z, 6, 0.2, 0.2, 0.2, 0.02);
+            List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class,
+                    new AABB(hit.pos(), hit.pos()).inflate(impactRadius),
+                    e -> e != player && e != direct && e.isAlive());
+            for (LivingEntity e : near) {
+                e.hurt(player.damageSources().playerAttack(player), (float) (3.0 * mult));
+                e.setSecondsOnFire(3);
+            }
+            Effects.impact(level, hit.pos(), impactRadius);
+            sound(level, hit.pos(), SoundEvents.GENERIC_EXPLODE, 0.5F + (float) impactRadius * 0.15F, 1.5F);
         }
-        sound(level, player.position(), SoundEvents.BLAZE_SHOOT, 0.8F, 1.2F);
+        sound(level, player.position(), SoundEvents.BLAZE_SHOOT, 0.9F, 1.1F);
         return true;
     }
 
-    private static boolean flameBurst(ServerPlayer player, double mult) {
+    /** Cone de fogo: o alcance e a largura crescem com o nivel e ele queima blocos fracos. */
+    private static boolean flameBurst(ServerPlayer player, double mult, int lvl) {
         ServerLevel level = player.serverLevel();
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
-        double range = 6.0;
+        Vec3[] b = Effects.basis(look);
 
+        double range = Math.min(6.0 + lvl * 0.12, 14.0);
+        double tan = Math.min(0.8 + lvl * 0.004, 1.2);
+        double power = LevelManager.destructionPower(lvl) * 0.5;
+
+        // Destroi blocos fatia por fatia e para quando encontra um bloco que nao quebra
+        double reach = range;
+        for (int d = 1; d <= (int) range; d++) {
+            double radius = Math.min(d * tan * 0.6, 5.0);
+            int r = (int) Math.ceil(radius);
+            Vec3 center = eye.add(look.scale(d));
+            for (int a = -r; a <= r; a++) {
+                for (int c = -r; c <= r; c++) {
+                    if (a * a + c * c > radius * radius) {
+                        continue;
+                    }
+                    Vec3 p = center.add(b[0].scale(a)).add(b[1].scale(c));
+                    DestructionHelper.tryDestroy(level, BlockPos.containing(p), player, power);
+                }
+            }
+            BlockPos centerPos = BlockPos.containing(center);
+            if (!level.getBlockState(centerPos).getCollisionShape(level, centerPos).isEmpty()) {
+                reach = d;
+                break;
+            }
+        }
+
+        // Dano em quem estiver dentro do cone
+        double minDot = 1.0 / Math.sqrt(1.0 + tan * tan);
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
-                player.getBoundingBox().inflate(range), e -> e != player && e.isAlive());
+                player.getBoundingBox().inflate(reach), e -> e != player && e.isAlive());
         for (LivingEntity target : targets) {
             Vec3 to = target.position().add(0, target.getBbHeight() / 2.0, 0).subtract(eye);
             double dist = to.length();
-            if (dist > range || dist < 0.01 || to.normalize().dot(look) < 0.6) {
+            if (dist > reach || dist < 0.01 || to.normalize().dot(look) < minDot) {
                 continue;
             }
             target.hurt(player.damageSources().playerAttack(player), (float) (5.0 * mult));
-            target.setSecondsOnFire(5);
+            target.setSecondsOnFire(5 + lvl / 10);
         }
 
-        Vec3 start = eye.add(0, -0.3, 0).add(look.scale(0.7));
-        for (int i = 0; i < 30; i++) {
-            Vec3 dir = look.add(level.random.nextGaussian() * 0.15,
-                    level.random.nextGaussian() * 0.15,
-                    level.random.nextGaussian() * 0.15);
-            level.sendParticles(ParticleTypes.FLAME, start.x, start.y, start.z, 0,
-                    dir.x, dir.y, dir.z, 0.4 + level.random.nextDouble() * 0.3);
+        // Visual: faixas de chamas que se alargam em cone, soltas para frente
+        Vec3 start = eye.add(0, -0.3, 0).add(look.scale(0.6));
+        for (int d = 1; d <= (int) reach; d++) {
+            double radius = Math.min(d * tan * 0.6, 5.0);
+            Vec3 center = start.add(look.scale(d));
+            int points = 5 + d;
+            for (int i = 0; i < points; i++) {
+                double angle = level.random.nextDouble() * 2 * Math.PI;
+                double rr = radius * Math.sqrt(level.random.nextDouble());
+                Vec3 p = center.add(b[0].scale(Math.cos(angle) * rr)).add(b[1].scale(Math.sin(angle) * rr));
+                level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 0, look.x, look.y, look.z, 0.25);
+                if (i % 3 == 0) {
+                    level.sendParticles(Effects.FIRE_DUST, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0.0);
+                }
+            }
         }
-        sound(level, player.position(), SoundEvents.FIRECHARGE_USE, 1.0F, 1.0F);
+        Vec3 tip = start.add(look.scale(reach));
+        Effects.burst(level, start, ParticleTypes.FLAME, 15, 0.2, 0.1);
+        Effects.burst(level, tip, ParticleTypes.SMOKE, 12, 0.6, 0.05);
+        sound(level, player.position(), SoundEvents.FIRECHARGE_USE, 1.0F, 0.7F);
         return true;
     }
 
@@ -157,20 +213,28 @@ public class AbilityHandler {
 
         player.heal(amount);
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1));
+
+        Vec3 base = player.position();
+        Effects.spiral(level, base, 0.9, 2.2, 2.0, 28, Effects.HEAL_DUST, 0.0);
+        Effects.spiral(level, base, 0.9, 2.2, 2.0, 28, Effects.HEAL_DUST, Math.PI);
+        Effects.ring(level, base.add(0, 0.1, 0), 2.5, 24, Effects.HEAL_DUST);
+        Effects.burst(level, base.add(0, 1.0, 0), ParticleTypes.HEART, 8, 0.6, 0.0);
+
         for (Player ally : allies) {
             ally.heal(amount * 0.5F);
-            level.sendParticles(ParticleTypes.HEART, ally.getX(), ally.getY() + 1.0, ally.getZ(), 5, 0.4, 0.5, 0.4, 0.1);
+            Vec3 ap = ally.position();
+            Effects.spiral(level, ap, 0.7, 2.0, 1.5, 18, Effects.HEAL_DUST, 0.0);
+            Effects.burst(level, ap.add(0, 1.0, 0), ParticleTypes.HEART, 5, 0.4, 0.0);
         }
-        level.sendParticles(ParticleTypes.HEART, player.getX(), player.getY() + 1.0, player.getZ(), 10, 0.5, 0.6, 0.5, 0.1);
-        sound(level, player.position(), SoundEvents.PLAYER_LEVELUP, 0.6F, 1.5F);
+        sound(level, base, SoundEvents.PLAYER_LEVELUP, 0.6F, 1.5F);
         return true;
     }
 
-    private static boolean flameDash(ServerPlayer player, double mult, int playerLevel) {
+    private static boolean flameDash(ServerPlayer player, double mult, int lvl) {
         ServerLevel level = player.serverLevel();
         float yaw = player.getYRot() * ((float) Math.PI / 180F);
         Vec3 dir = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-        double power = LevelManager.destructionPower(playerLevel) * 0.6;
+        double power = LevelManager.destructionPower(lvl) * 0.6;
 
         // Quebra blocos fracos no caminho (pes e cabeca)
         for (int i = 1; i <= 4; i++) {
@@ -188,10 +252,10 @@ public class AbilityHandler {
             target.setSecondsOnFire(4);
         }
 
-        for (int i = 0; i <= 4; i++) {
-            level.sendParticles(ParticleTypes.FLAME, player.getX() + dir.x * i, player.getY() + 0.5,
-                    player.getZ() + dir.z * i, 10, 0.3, 0.3, 0.3, 0.02);
-        }
+        Vec3 from = player.position().add(0, 0.6, 0);
+        Effects.beam(level, from, from.add(dir.scale(5.0)), 0.35);
+        Effects.burst(level, from, ParticleTypes.FLAME, 20, 0.4, 0.08);
+        Effects.burst(level, from, ParticleTypes.SMOKE, 10, 0.4, 0.04);
 
         player.setDeltaMovement(dir.x * 1.8, 0.15, dir.z * 1.8);
         player.hurtMarked = true;
@@ -200,16 +264,16 @@ public class AbilityHandler {
         return true;
     }
 
-    private static boolean crimsonBlast(ServerPlayer player, double mult, int playerLevel) {
-        Hit hit = trace(player, 30.0);
+    private static boolean igneousBlast(ServerPlayer player, double mult, int lvl) {
+        Hit hit = trace(player, Math.min(30.0 + lvl * 0.3, 50.0));
         if (hit == null) {
             message(player, "Sem alvo ao alcance!");
             return false;
         }
         ServerLevel level = player.serverLevel();
         Vec3 center = hit.pos();
-        double radius = Math.min(2.0 + playerLevel / 10.0, 6.0);
-        double power = LevelManager.destructionPower(playerLevel);
+        double radius = Math.min(2.0 + lvl / 10.0, 6.0);
+        double power = LevelManager.destructionPower(lvl);
 
         DestructionHelper.destroySphere(level, player, center, radius, power);
 
@@ -230,9 +294,18 @@ public class AbilityHandler {
             }
         }
 
+        // Visual: nucleo, ondas de choque, coluna de fogo, chuva de lava e fumaca
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
-        level.sendParticles(ParticleTypes.FLAME, center.x, center.y, center.z, 60, radius / 2, radius / 2, radius / 2, 0.1);
-        sound(level, center, SoundEvents.GENERIC_EXPLODE, 1.5F, 0.9F);
+        Effects.burst(level, center, Effects.FIRE_DUST, (int) (30 + radius * 8), radius * 0.5, 0.15);
+        Effects.burst(level, center, ParticleTypes.FLAME, (int) (40 + radius * 10), radius * 0.5, 0.2);
+        Effects.shockwave(level, center.add(0, 0.3, 0), radius, 36, ParticleTypes.FLAME);
+        Effects.shockwave(level, center.add(0, 0.6, 0), radius * 1.4, 44, Effects.FIRE_DUST);
+        Effects.ring(level, center.add(0, 0.2, 0), radius, 40, Effects.FIRE_DUST);
+        Effects.pillar(level, center, 5.0 + radius);
+        Effects.burst(level, center.add(0, 1.0, 0), ParticleTypes.LAVA, (int) (20 + radius * 6), radius * 0.6, 0.0);
+        Effects.burst(level, center.add(0, 1.0, 0), ParticleTypes.LARGE_SMOKE, 25, radius * 0.6, 0.05);
+        sound(level, center, SoundEvents.GENERIC_EXPLODE, 1.6F, 0.9F);
+        sound(level, center, SoundEvents.BLAZE_SHOOT, 1.2F, 0.6F);
         return true;
     }
 
@@ -260,20 +333,6 @@ public class AbilityHandler {
             return new Hit(blockHit.getLocation(), null);
         }
         return null;
-    }
-
-    private static void trail(ServerLevel level, Vec3 from, Vec3 to, ParticleOptions particle) {
-        Vec3 diff = to.subtract(from);
-        double length = diff.length();
-        if (length < 0.1) {
-            return;
-        }
-        Vec3 step = diff.normalize().scale(0.6);
-        int n = (int) (length / 0.6);
-        for (int i = 0; i <= n; i++) {
-            Vec3 p = from.add(step.scale(i));
-            level.sendParticles(particle, p.x, p.y, p.z, 1, 0.04, 0.04, 0.04, 0.0);
-        }
     }
 
     private static void sound(ServerLevel level, Vec3 pos, SoundEvent sound, float volume, float pitch) {

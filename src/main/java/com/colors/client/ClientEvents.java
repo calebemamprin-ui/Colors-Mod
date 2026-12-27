@@ -40,6 +40,11 @@ public class ClientEvents {
             return;
         }
 
+        // Relogio do jogo usado pelas recargas das habilidades
+        if (mc.level != null) {
+            ClientClassData.clientTick = mc.level.getGameTime();
+        }
+
         // Tecla do modo combate
         while (ModKeys.COMBAT_MODE.consumeClick()) {
             if (mc.player != null && mc.screen == null && ClientClassData.current != PlayerClass.NONE) {

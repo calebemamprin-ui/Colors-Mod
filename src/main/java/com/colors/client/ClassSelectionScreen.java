@@ -81,7 +81,7 @@ public class ClassSelectionScreen extends Screen {
         this.renderBackground(graphics);
         graphics.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 80, 0xFFFFFF);
         String subtitle = switch (stage) {
-            case MAIN -> "Essa escolha e permanente!";
+            case MAIN -> "Essa escolha \u00e9 permanente!";
             case COLOR -> "Escolha seu Color";
             case META -> "Escolha seu Meta Humano";
         };

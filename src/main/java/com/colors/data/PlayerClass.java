@@ -69,13 +69,13 @@ public enum PlayerClass {
 
     public Component statsDescription() {
         if (category == Category.NONE || category == Category.HUMAN) {
-            return Component.literal("Sem bonus. Pode evoluir no RPG e virar um Color.");
+            return Component.literal("Sem b\u00f4nus. Pode evoluir no RPG e virar um Color.");
         }
         return Component.literal(
-                "Vida: +" + Math.round(health / 2) + " coracoes\n"
+                "Vida: +" + Math.round(health / 2) + " cora\u00e7\u00f5es\n"
                         + "Armadura: +" + Math.round(armor) + "\n"
                         + "Dano: +" + Math.round(damage) + "\n"
                         + "Velocidade: +" + Math.round(speed * 100) + "%\n"
-                        + "Resistencia a empurrao: +" + Math.round(knockbackResistance * 100) + "%");
+                        + "Resist\u00eancia a empurr\u00e3o: +" + Math.round(knockbackResistance * 100) + "%");
     }
 }

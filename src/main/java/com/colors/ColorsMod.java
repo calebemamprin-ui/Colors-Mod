@@ -1,6 +1,8 @@
 package com.colors;
 
 import com.colors.capability.PlayerClassData;
+import com.colors.item.ModCreativeTabs;
+import com.colors.item.ModItems;
 import com.colors.network.ModNetwork;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -16,6 +18,8 @@ public class ColorsMod {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         modBus.addListener(this::commonSetup);
         modBus.addListener(this::registerCapabilities);
+        ModItems.ITEMS.register(modBus);
+        ModCreativeTabs.TABS.register(modBus);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

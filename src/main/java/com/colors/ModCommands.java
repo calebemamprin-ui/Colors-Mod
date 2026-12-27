@@ -11,6 +11,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Comandos de teste (precisam de OP / cheats):
  * /colors reset        apaga origem, nivel e XP
+ * /colors kit          entrega as armas da sua origem
  * /colors level <n>    define o nivel
  * /colors xp <n>       da XP
  */
@@ -28,6 +29,12 @@ public class ModCommands {
                             context.getSource().sendSuccess(() -> Component.literal("Origem resetada."), false);
                             return 1;
                         }))
+                        .then(Commands.literal("kit").executes(context -> {
+                            ServerPlayer player = context.getSource().getPlayerOrException();
+                            ClassManager.giveStarterItems(player);
+                            context.getSource().sendSuccess(() -> Component.literal("Itens da sua origem entregues."), false);
+                            return 1;
+                        }))
                         .then(Commands.literal("level")
                                 .then(Commands.argument("nivel", IntegerArgumentType.integer(1, LevelManager.MAX_LEVEL))
                                         .executes(context -> {
@@ -35,7 +42,7 @@ public class ModCommands {
                                             ServerPlayer player = context.getSource().getPlayerOrException();
                                             LevelManager.setLevel(player, level);
                                             context.getSource().sendSuccess(
-                                                    () -> Component.literal("Nivel definido para " + level), false);
+                                                    () -> Component.literal("N\u00edvel definido para " + level), false);
                                             return 1;
                                         })))
                         .then(Commands.literal("xp")

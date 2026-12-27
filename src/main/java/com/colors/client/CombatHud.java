@@ -4,6 +4,7 @@ import com.colors.ColorsMod;
 import com.colors.LevelManager;
 import com.colors.data.Ability;
 import com.colors.data.PlayerClass;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraftforge.api.distmarker.Dist;
@@ -62,27 +63,27 @@ public class CombatHud {
             if (i < abilities.size()) {
                 Ability a = abilities.get(i);
                 boolean locked = ClientClassData.level < a.unlockLevel;
-                g.fill(sx + 2, y + 2, sx + SIZE - 2, y + SIZE - 2, locked ? 0xFF3A3A3A : dim);
-                outline(g, sx + 1, y + 1, SIZE - 2, SIZE - 2, locked ? 0xFF555555 : accent);
+
+                RenderSystem.enableBlend();
+                g.blit(a.icon, sx + 2, y + 2, SIZE - 4, SIZE - 4, 0.0F, 0.0F, 32, 32, 32, 32);
 
                 if (locked) {
+                    g.fill(sx + 2, y + 2, sx + SIZE - 2, y + SIZE - 2, 0xDD151515);
                     g.drawCenteredString(mc.font, String.valueOf(a.unlockLevel), sx + SIZE / 2, y + 6, 0xFF5555);
                 } else {
-                    long remaining = ClientClassData.cooldownRemainingMs(a.ordinal());
+                    long remaining = ClientClassData.cooldownRemainingTicks(a.ordinal());
                     if (remaining > 0) {
-                        float fraction = Math.min(1.0F, remaining / (a.cooldown * 50.0F));
+                        float fraction = Math.min(1.0F, remaining / (float) a.cooldown);
                         int h = (int) ((SIZE - 4) * fraction);
                         g.fill(sx + 2, y + 2, sx + SIZE - 2, y + 2 + h, 0xCC000000);
-                        g.drawCenteredString(mc.font, String.valueOf((int) Math.ceil(remaining / 1000.0)),
-                                sx + SIZE / 2, y + 6, 0xFFFFFF);
-                    } else {
-                        boolean noEnergy = ClientClassData.energy < a.cost;
-                        g.drawCenteredString(mc.font, a.displayName.substring(0, 1), sx + SIZE / 2, y + 6,
-                                noEnergy ? 0x777777 : 0xFFFFFF);
+                        g.drawCenteredString(mc.font, formatTicks(remaining), sx + SIZE / 2, y + 6, 0xFFFFFF);
+                    } else if (ClientClassData.energy < a.cost) {
+                        g.fill(sx + 2, y + 2, sx + SIZE - 2, y + SIZE - 2, 0x99000000);
                     }
                 }
+                outline(g, sx + 1, y + 1, SIZE - 2, SIZE - 2, locked ? 0xFF555555 : accent);
             }
-            g.drawString(mc.font, String.valueOf(i + 1), sx + 3, y + 3, 0xAAAAAA, false);
+            g.drawString(mc.font, String.valueOf(i + 1), sx + 3, y + 3, 0xFFDDDDDD, true);
         }
 
         // ---- Barra de energia (Chroma / Pulse) ----
@@ -111,10 +112,19 @@ public class CombatHud {
                 && System.currentTimeMillis() - ClientClassData.lastPressedMs < 2500) {
             Ability a = abilities.get(slot);
             String text = ClientClassData.level < a.unlockLevel
-                    ? a.displayName + " - desbloqueia no nivel " + a.unlockLevel
+                    ? a.displayName + " - desbloqueia no n\u00edvel " + a.unlockLevel
                     : a.displayName + " - " + a.cost + " " + pc.energyName();
             g.drawCenteredString(mc.font, text, g.guiWidth() / 2, y - 26, 0xFFFFFF);
         }
+    }
+
+    /** Recarga restante: segundos inteiros (10s ou mais) ou com uma casa decimal (menos de 10s). */
+    private static String formatTicks(long ticks) {
+        if (ticks >= 200) {
+            return String.valueOf((int) Math.ceil(ticks / 20.0));
+        }
+        int tenths = (int) Math.ceil(ticks / 2.0);
+        return (tenths / 10) + "." + (tenths % 10);
     }
 
     private static void outline(GuiGraphics g, int x, int y, int w, int h, int color) {

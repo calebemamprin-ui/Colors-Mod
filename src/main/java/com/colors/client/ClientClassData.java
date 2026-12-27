@@ -13,8 +13,12 @@ public class ClientClassData {
     public static int energy = 0;
     public static int maxEnergy = 100;
 
-    // Recarga das habilidades (em milissegundos reais)
-    private static final long[] cooldownEndMs = new long[Ability.values().length];
+    /**
+     * Relogio do jogo no cliente (atualizado todo tick pelo ClientEvents).
+     * As recargas usam ticks do jogo, assim ficam iguais ao servidor mesmo com lag ou jogo pausado.
+     */
+    public static long clientTick = 0;
+    private static final long[] cooldownEndTick = new long[Ability.values().length];
 
     // Ultimo slot apertado (para mostrar o nome da habilidade por uns segundos)
     public static int lastPressedSlot = -1;
@@ -31,16 +35,16 @@ public class ClientClassData {
     }
 
     public static void setCooldown(int abilityId, int ticks) {
-        if (abilityId >= 0 && abilityId < cooldownEndMs.length) {
-            cooldownEndMs[abilityId] = System.currentTimeMillis() + ticks * 50L;
+        if (abilityId >= 0 && abilityId < cooldownEndTick.length) {
+            cooldownEndTick[abilityId] = clientTick + ticks;
         }
     }
 
-    public static long cooldownRemainingMs(int abilityId) {
-        if (abilityId < 0 || abilityId >= cooldownEndMs.length) {
+    public static long cooldownRemainingTicks(int abilityId) {
+        if (abilityId < 0 || abilityId >= cooldownEndTick.length) {
             return 0;
         }
-        return Math.max(0, cooldownEndMs[abilityId] - System.currentTimeMillis());
+        return Math.max(0, cooldownEndTick[abilityId] - clientTick);
     }
 
     public static void reset() {
@@ -52,8 +56,8 @@ public class ClientClassData {
         energy = 0;
         maxEnergy = 100;
         lastPressedSlot = -1;
-        for (int i = 0; i < cooldownEndMs.length; i++) {
-            cooldownEndMs[i] = 0;
+        for (int i = 0; i < cooldownEndTick.length; i++) {
+            cooldownEndTick[i] = 0;
         }
     }
 }

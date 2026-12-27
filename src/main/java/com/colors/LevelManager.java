@@ -61,7 +61,7 @@ public class LevelManager {
     }
 
     private static void announceLevelUp(ServerPlayer player, PlayerClassData data, int oldLevel) {
-        player.sendSystemMessage(Component.literal("Voce subiu para o nivel " + data.getLevel() + "!"));
+        player.sendSystemMessage(Component.literal("Voc\u00ea subiu para o n\u00edvel " + data.getLevel() + "!"));
         for (Ability ability : Ability.forClass(data.getPlayerClass())) {
             if (ability.unlockLevel > oldLevel && ability.unlockLevel <= data.getLevel()) {
                 player.sendSystemMessage(Component.literal("Nova habilidade desbloqueada: " + ability.displayName));

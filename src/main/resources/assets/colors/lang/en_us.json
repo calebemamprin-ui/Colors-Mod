@@ -1,4 +1,7 @@
 {
   "key.categories.colors": "Colors",
-  "key.colors.combat_mode": "Toggle Combat Mode"
+  "key.colors.combat_mode": "Toggle Combat Mode",
+  "item.colors.red_sword": "Red Sword",
+  "item.colors.red_shield": "Red Shield",
+  "itemGroup.colors": "Colors"
 }
