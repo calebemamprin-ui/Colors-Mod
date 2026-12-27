@@ -51,6 +51,18 @@ public class ClassManager {
         return data != null && data.isCombatMode();
     }
 
+    /** Armas do Red imbuidas com fogo (habilidade Imbuir Chamas). */
+    public static boolean isImbued(Player player) {
+        PlayerClassData data = getData(player);
+        return data != null && player.level().getGameTime() < data.getImbueEnd();
+    }
+
+    /** Blue em Sobrecarga (velocidade extrema e municao eletrica). */
+    public static boolean isOvercharged(Player player) {
+        PlayerClassData data = getData(player);
+        return data != null && player.level().getGameTime() < data.getOverchargeEnd();
+    }
+
     public static void toggleCombatMode(ServerPlayer player) {
         PlayerClassData data = getData(player);
         if (data == null || data.getPlayerClass() == PlayerClass.NONE) {
@@ -76,11 +88,14 @@ public class ClassManager {
         sync(player);
     }
 
-    /** Entrega as armas da origem (Red: espada e escudo). Tambem usado por /colors kit. */
+    /** Entrega as armas da origem (Red: espada e escudo, Blue: pistola). Tambem usado por /colors kit. */
     public static void giveStarterItems(ServerPlayer player) {
-        if (getPlayerClass(player) == PlayerClass.RED) {
+        PlayerClass pc = getPlayerClass(player);
+        if (pc == PlayerClass.RED) {
             give(player, new ItemStack(ModItems.RED_SWORD.get()));
             give(player, new ItemStack(ModItems.RED_SHIELD.get()));
+        } else if (pc == PlayerClass.BLUE) {
+            give(player, new ItemStack(ModItems.BLUE_GUN.get()));
         }
     }
 

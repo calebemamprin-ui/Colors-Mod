@@ -1,9 +1,13 @@
 package com.colors.combat;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -15,10 +19,14 @@ import net.minecraft.world.phys.Vec3;
  * Exemplos (nivel minimo para destruir): grama/terra/areia/folhas/vidro = 1,
  * madeira = 2, pedra = 6, pedregulho = 9, minerios profundos = 15, bloco de ferro = 27.
  * Obsidiana, bedrock, baus e liquidos nunca sao destruidos.
+ *
+ * OTIMIZACAO: os blocos sao removidos em silencio (sem o efeito/som de quebra de cada bloco, que
+ * gerava milhares de particulas no cliente e derrubava o FPS). No lugar, so alguns blocos
+ * soltam detritos, o suficiente para dar a sensacao de destruicao.
  */
 public class DestructionHelper {
-    /** Se true, os blocos quebrados dropam itens (pode pesar no jogo). */
-    private static final boolean DROP_BLOCKS = false;
+    /** Maximo de "explosoes de detritos" mostradas por ataque. */
+    public static final int DEBRIS_BUDGET = 30;
 
     /** Retorna a resistencia do bloco, ou -1 se ele nunca pode ser destruido. */
     public static float resistance(ServerLevel level, BlockPos pos, BlockState state) {
@@ -42,6 +50,12 @@ public class DestructionHelper {
     }
 
     public static boolean tryDestroy(ServerLevel level, BlockPos pos, ServerPlayer player, double power) {
+        return tryDestroy(level, pos, player, power, null);
+    }
+
+    /** debrisBudget: contador de detritos restantes (compartilhado pelo ataque inteiro); pode ser null. */
+    public static boolean tryDestroy(ServerLevel level, BlockPos pos, ServerPlayer player, double power,
+                                     int[] debrisBudget) {
         if (!level.mayInteract(player, pos)) {
             return false;
         }
@@ -50,12 +64,19 @@ public class DestructionHelper {
         if (resistance < 0 || resistance > power) {
             return false;
         }
-        return level.destroyBlock(pos, DROP_BLOCKS, player);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        if (debrisBudget != null && debrisBudget[0] > 0 && level.random.nextInt(5) == 0) {
+            debrisBudget[0]--;
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
+                    pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.1);
+        }
+        return true;
     }
 
     /** Destroi os blocos fracos o bastante dentro de uma esfera. Retorna quantos foram destruidos. */
     public static int destroySphere(ServerLevel level, ServerPlayer player, Vec3 center, double radius, double power) {
         int count = 0;
+        int[] debris = {DEBRIS_BUDGET};
         int r = (int) Math.ceil(radius);
         BlockPos origin = BlockPos.containing(center);
         double radiusSq = radius * radius;
@@ -65,7 +86,7 @@ public class DestructionHelper {
                     if (x * x + y * y + z * z > radiusSq) {
                         continue;
                     }
-                    if (tryDestroy(level, origin.offset(x, y, z), player, power)) {
+                    if (tryDestroy(level, origin.offset(x, y, z), player, power, debris)) {
                         count++;
                     }
                 }

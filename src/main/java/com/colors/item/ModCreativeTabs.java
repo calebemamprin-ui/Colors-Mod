@@ -19,6 +19,7 @@ public class ModCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.RED_SWORD.get());
                         output.accept(ModItems.RED_SHIELD.get());
+                        output.accept(ModItems.BLUE_GUN.get());
                     })
                     .build());
 }

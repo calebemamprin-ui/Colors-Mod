@@ -61,7 +61,8 @@ public class CombatHandler {
         target.invulnerableTime = 0; // permite acertar varios socos seguidos
         boolean hurt = target.hurt(player.damageSources().playerAttack(player), damage);
 
-        boolean withSword = player.getMainHandItem().getItem() instanceof RedSwordItem;
+        boolean withSword = player.getMainHandItem().getItem() instanceof RedSwordItem
+                && ClassManager.isImbued(player);
         if (hurt) {
             if (withSword) {
                 target.setSecondsOnFire(3);

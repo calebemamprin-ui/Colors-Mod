@@ -3,6 +3,7 @@ package com.colors.combat;
 import com.colors.ClassManager;
 import com.colors.LevelManager;
 import com.colors.capability.PlayerClassData;
+import com.colors.combat.Targeting.Hit;
 import com.colors.data.Ability;
 import com.colors.network.CooldownPacket;
 import com.colors.network.ModNetwork;
@@ -16,22 +17,19 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Executa as habilidades (roda so no servidor). */
 public class AbilityHandler {
-
-    private record Hit(Vec3 pos, LivingEntity entity) {}
 
     public static void cast(ServerPlayer player, int slot) {
         if (!ClassManager.isCombatMode(player) || !player.isAlive() || player.isSpectator()) {
@@ -67,9 +65,16 @@ public class AbilityHandler {
         boolean success = switch (ability) {
             case FIRE_BOLT -> fireBolt(player, mult, lvl);
             case FLAME_BURST -> flameBurst(player, mult, lvl);
+            case FLAME_IMBUE -> flameImbue(player, data, now, lvl);
             case HEAL -> heal(player, mult);
             case FLAME_DASH -> flameDash(player, mult, lvl);
             case IGNEOUS_BLAST -> igneousBlast(player, mult, lvl);
+            case WATER_JET -> waterJet(player, mult, lvl);
+            case LIGHTNING_DASH -> lightningDash(player, mult, lvl);
+            case WATER_BUBBLE -> waterBubble(player, data, now, lvl);
+            case OVERCHARGE -> overcharge(player, data, now, lvl);
+            case TIDAL_WAVE -> tidalWave(player, mult, lvl);
+            case THUNDER_CHAIN -> thunderChain(player, mult, lvl);
             default -> false;
         };
         if (!success) {
@@ -82,7 +87,7 @@ public class AbilityHandler {
         ClassManager.sync(player);
     }
 
-    // ---------------------------------------------------------------- RED
+    // =================================================================== RED
 
     /** Alcance, espessura, explosao de impacto e destruicao crescem com o nivel. */
     private static boolean fireBolt(ServerPlayer player, double mult, int lvl) {
@@ -95,7 +100,7 @@ public class AbilityHandler {
         double impactRadius = Math.min(1.0 + lvl * 0.07, 4.0);
         double power = LevelManager.destructionPower(lvl) * 0.6;
 
-        Hit hit = trace(player, range);
+        Hit hit = Targeting.trace(player, range);
         Vec3 end = hit != null ? hit.pos() : eye.add(look.scale(range));
         Vec3 start = eye.add(0, -0.25, 0).add(look.scale(0.8));
         Effects.beam(level, start, end, thickness);
@@ -133,6 +138,7 @@ public class AbilityHandler {
         double range = Math.min(6.0 + lvl * 0.12, 14.0);
         double tan = Math.min(0.8 + lvl * 0.004, 1.2);
         double power = LevelManager.destructionPower(lvl) * 0.5;
+        int[] debris = {DestructionHelper.DEBRIS_BUDGET};
 
         // Destroi blocos fatia por fatia e para quando encontra um bloco que nao quebra
         double reach = range;
@@ -146,7 +152,7 @@ public class AbilityHandler {
                         continue;
                     }
                     Vec3 p = center.add(b[0].scale(a)).add(b[1].scale(c));
-                    DestructionHelper.tryDestroy(level, BlockPos.containing(p), player, power);
+                    DestructionHelper.tryDestroy(level, BlockPos.containing(p), player, power, debris);
                 }
             }
             BlockPos centerPos = BlockPos.containing(center);
@@ -193,6 +199,23 @@ public class AbilityHandler {
         return true;
     }
 
+    /** Imbui a espada e o escudo com fogo (sem isso as armas do Red nao tem fogo). */
+    private static boolean flameImbue(ServerPlayer player, PlayerClassData data, long now, int lvl) {
+        ServerLevel level = player.serverLevel();
+        int duration = Math.min(300 + lvl * 6, 900);
+        data.setImbueEnd(now + duration);
+
+        Vec3 base = player.position();
+        Effects.spiral(level, base, 0.8, 2.0, 2.5, 30, Effects.FIRE_DUST, 0.0);
+        Effects.spiral(level, base, 0.8, 2.0, 2.5, 30, Effects.FIRE_DUST, Math.PI);
+        Effects.ring(level, base.add(0, 0.1, 0), 1.6, 24, ParticleTypes.FLAME);
+        Effects.burst(level, base.add(0, 1.0, 0), ParticleTypes.FLAME, 20, 0.5, 0.05);
+        sound(level, base, SoundEvents.FIRECHARGE_USE, 1.0F, 1.2F);
+        sound(level, base, SoundEvents.BLAZE_SHOOT, 0.6F, 0.8F);
+        message(player, "Armas imbu\u00eddas com fogo por " + (duration / 20) + "s");
+        return true;
+    }
+
     private static boolean heal(ServerPlayer player, double mult) {
         ServerLevel level = player.serverLevel();
         float amount = (float) (8.0 * mult);
@@ -232,15 +255,15 @@ public class AbilityHandler {
 
     private static boolean flameDash(ServerPlayer player, double mult, int lvl) {
         ServerLevel level = player.serverLevel();
-        float yaw = player.getYRot() * ((float) Math.PI / 180F);
-        Vec3 dir = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        Vec3 dir = flatDirection(player);
         double power = LevelManager.destructionPower(lvl) * 0.6;
+        int[] debris = {DestructionHelper.DEBRIS_BUDGET};
 
         // Quebra blocos fracos no caminho (pes e cabeca)
         for (int i = 1; i <= 4; i++) {
             for (int dy = 0; dy <= 1; dy++) {
                 BlockPos pos = BlockPos.containing(player.getX() + dir.x * i, player.getY() + dy, player.getZ() + dir.z * i);
-                DestructionHelper.tryDestroy(level, pos, player, power);
+                DestructionHelper.tryDestroy(level, pos, player, power, debris);
             }
         }
 
@@ -265,7 +288,7 @@ public class AbilityHandler {
     }
 
     private static boolean igneousBlast(ServerPlayer player, double mult, int lvl) {
-        Hit hit = trace(player, Math.min(30.0 + lvl * 0.3, 50.0));
+        Hit hit = Targeting.trace(player, Math.min(30.0 + lvl * 0.3, 50.0));
         if (hit == null) {
             message(player, "Sem alvo ao alcance!");
             return false;
@@ -309,30 +332,263 @@ public class AbilityHandler {
         return true;
     }
 
+    // =================================================================== BLUE
+
+    /** Jato de agua: empurra, apaga o fogo e, com o nivel, alcanca mais longe e lava blocos fracos. */
+    private static boolean waterJet(ServerPlayer player, double mult, int lvl) {
+        ServerLevel level = player.serverLevel();
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+
+        double range = Math.min(20.0 + lvl * 0.25, 32.0);
+        double thickness = Math.min(0.12 + lvl * 0.006, 0.4);
+        double splash = Math.min(1.0 + lvl * 0.05, 3.0);
+        double power = LevelManager.destructionPower(lvl) * 0.3;
+
+        Hit hit = Targeting.trace(player, range);
+        Vec3 end = hit != null ? hit.pos() : eye.add(look.scale(range));
+        Vec3 start = eye.add(0, -0.25, 0).add(look.scale(0.8));
+        Effects.waterBeam(level, start, end, thickness);
+
+        if (hit != null) {
+            DestructionHelper.destroySphere(level, player, hit.pos(), splash, power);
+            List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class,
+                    new AABB(hit.pos(), hit.pos()).inflate(splash), e -> e != player && e.isAlive());
+            for (LivingEntity e : near) {
+                e.hurt(player.damageSources().playerAttack(player), (float) (5.0 * mult));
+                e.clearFire();
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
+                e.setDeltaMovement(e.getDeltaMovement().add(look.x * 0.9, 0.25, look.z * 0.9));
+                e.hurtMarked = true;
+            }
+            Effects.waterImpact(level, hit.pos(), splash);
+        }
+        Effects.burst(level, start, ParticleTypes.SPLASH, 12, 0.2, 0.1);
+        sound(level, player.position(), SoundEvents.GENERIC_SPLASH, 1.0F, 1.3F);
+        return true;
+    }
+
+    /** Teleporte em alta velocidade com rastro de raios; o alcance cresce com o nivel. */
+    private static boolean lightningDash(ServerPlayer player, double mult, int lvl) {
+        ServerLevel level = player.serverLevel();
+        Vec3 dir = flatDirection(player);
+        double range = Math.min(8.0 + lvl * 0.12, 16.0);
+
+        double best = 0;
+        for (double d = 0.5; d <= range; d += 0.5) {
+            AABB box = player.getBoundingBox().move(dir.x * d, 0, dir.z * d);
+            if (!level.noCollision(player, box)) {
+                break;
+            }
+            best = d;
+        }
+        if (best < 1.0) {
+            message(player, "Caminho bloqueado!");
+            return false;
+        }
+
+        // Dano em quem estiver no caminho
+        AABB path = player.getBoundingBox().expandTowards(dir.scale(best)).inflate(0.8);
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, path, e -> e != player && e.isAlive());
+        for (LivingEntity target : targets) {
+            target.hurt(player.damageSources().playerAttack(player), (float) (5.0 * mult));
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
+        }
+
+        Vec3 from = player.position().add(0, 0.9, 0);
+        Vec3 to = from.add(dir.scale(best));
+        Effects.lightning(level, from, to, 0.5);
+        Effects.lightning(level, from.add(0, 0.5, 0), to.add(0, 0.5, 0), 0.6);
+        Effects.lightning(level, from.add(0, -0.4, 0), to.add(0, -0.4, 0), 0.4);
+        Effects.burst(level, from, ParticleTypes.ELECTRIC_SPARK, 20, 0.4, 0.3);
+        Effects.burst(level, to, ParticleTypes.ELECTRIC_SPARK, 25, 0.5, 0.4);
+        Effects.ring(level, to.add(0, -0.7, 0), 1.2, 16, Effects.LIGHTNING_DUST);
+
+        player.connection.teleport(player.getX() + dir.x * best, player.getY(), player.getZ() + dir.z * best,
+                player.getYRot(), player.getXRot());
+        player.setDeltaMovement(dir.x * 0.7, 0, dir.z * 0.7);
+        player.hurtMarked = true;
+        player.fallDistance = 0;
+        sound(level, to, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.5F, 2.0F);
+        sound(level, from, SoundEvents.FIREWORK_ROCKET_BLAST, 0.8F, 1.6F);
+        return true;
+    }
+
+    /** Bolha: absorve dano, apaga o fogo e afasta os inimigos proximos. */
+    private static boolean waterBubble(ServerPlayer player, PlayerClassData data, long now, int lvl) {
+        ServerLevel level = player.serverLevel();
+        int amplifier = Math.min(1 + lvl / 15, 6);
+        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 300, amplifier));
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 0));
+        player.clearFire();
+        data.setBubbleEnd(now + 100);
+
+        List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class,
+                player.getBoundingBox().inflate(4.0), e -> e != player && e.isAlive());
+        for (LivingEntity e : near) {
+            e.knockback(0.8, player.getX() - e.getX(), player.getZ() - e.getZ());
+        }
+
+        Vec3 c = player.position().add(0, 1.0, 0);
+        Effects.sphere(level, c, 1.6, 40, ParticleTypes.BUBBLE);
+        Effects.sphere(level, c, 1.7, 30, Effects.WATER_DUST);
+        Effects.shockwave(level, player.position().add(0, 0.3, 0), 3.0, 24, ParticleTypes.SPLASH);
+        Effects.burst(level, c, ParticleTypes.BUBBLE_POP, 15, 1.0, 0.05);
+        sound(level, player.position(), SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 1.0F, 0.8F);
+        sound(level, player.position(), SoundEvents.PLAYER_SPLASH, 0.8F, 1.2F);
+        return true;
+    }
+
+    /** Super velocidade: efeito de velocidade forte e municao eletrica na pistola. */
+    private static boolean overcharge(ServerPlayer player, PlayerClassData data, long now, int lvl) {
+        ServerLevel level = player.serverLevel();
+        int duration = Math.min(200 + lvl * 4, 600);
+        int amplifier = Math.min(1 + lvl / 15, 3);
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, duration, amplifier));
+        player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, duration, Math.min(amplifier, 2)));
+        data.setOverchargeEnd(now + duration);
+
+        Vec3 c = player.position().add(0, 1.0, 0);
+        for (int i = 0; i < 6; i++) {
+            double a = 2 * Math.PI * i / 6 + level.random.nextDouble();
+            Vec3 outer = c.add(Math.cos(a) * 2.6, (level.random.nextDouble() - 0.3) * 1.5, Math.sin(a) * 2.6);
+            Effects.lightning(level, outer, c, 0.5);
+        }
+        Effects.ring(level, player.position().add(0, 0.1, 0), 2.0, 30, Effects.LIGHTNING_DUST);
+        Effects.burst(level, c, ParticleTypes.ELECTRIC_SPARK, 40, 0.7, 0.4);
+        sound(level, player.position(), SoundEvents.LIGHTNING_BOLT_IMPACT, 0.7F, 1.8F);
+        sound(level, player.position(), SoundEvents.BEACON_ACTIVATE, 0.8F, 1.8F);
+        message(player, "Sobrecarga! Velocidade extrema e muni\u00e7\u00e3o el\u00e9trica por " + (duration / 20) + "s");
+        return true;
+    }
+
+    /** Onda gigante: arrasta inimigos, derruba blocos fracos e cresce com o nivel. */
+    private static boolean tidalWave(ServerPlayer player, double mult, int lvl) {
+        ServerLevel level = player.serverLevel();
+        Vec3 dir = flatDirection(player);
+        Vec3 right = new Vec3(-dir.z, 0, dir.x);
+        double length = Math.min(10.0 + lvl * 0.15, 18.0);
+        int halfWidth = (int) Math.min(3 + lvl * 0.05, 6);
+        double power = LevelManager.destructionPower(lvl) * 0.5;
+        Vec3 origin = player.position();
+        int[] debris = {DestructionHelper.DEBRIS_BUDGET};
+
+        // Destroi blocos fracos e para quando a onda bate em algo que nao quebra
+        double reach = length;
+        for (int d = 1; d <= (int) length; d++) {
+            for (int w = -halfWidth; w <= halfWidth; w++) {
+                for (int h = 0; h <= 2; h++) {
+                    Vec3 p = origin.add(dir.scale(d)).add(right.scale(w)).add(0, h, 0);
+                    DestructionHelper.tryDestroy(level, BlockPos.containing(p), player, power, debris);
+                }
+            }
+            BlockPos feet = BlockPos.containing(origin.add(dir.scale(d)));
+            BlockPos head = feet.above();
+            if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                    || !level.getBlockState(head).getCollisionShape(level, head).isEmpty()) {
+                reach = d;
+                break;
+            }
+        }
+
+        // Dano e empurrao em quem estiver na faixa da onda
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
+                player.getBoundingBox().inflate(reach + halfWidth), e -> e != player && e.isAlive());
+        for (LivingEntity e : targets) {
+            Vec3 rel = e.position().subtract(origin);
+            double along = rel.dot(dir);
+            double side = rel.dot(right);
+            if (along < 0 || along > reach + 1 || Math.abs(side) > halfWidth + 1 || Math.abs(rel.y) > 3) {
+                continue;
+            }
+            e.hurt(player.damageSources().playerAttack(player), (float) (8.0 * mult));
+            e.clearFire();
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+            e.setDeltaMovement(e.getDeltaMovement().add(dir.x * 1.4, 0.45, dir.z * 1.4));
+            e.hurtMarked = true;
+        }
+
+        // Visual: parede de agua avancando
+        for (double d = 1; d <= reach; d += 2.0) {
+            for (double w = -halfWidth; w <= halfWidth; w += 1.6) {
+                Vec3 p = origin.add(dir.scale(d)).add(right.scale(w)).add(0, 0.4, 0);
+                level.sendParticles(Effects.WATER_DUST, p.x, p.y + 0.6, p.z, 2, 0.2, 0.5, 0.2, 0.0);
+                level.sendParticles(ParticleTypes.SPLASH, p.x, p.y, p.z, 0, dir.x, 0.3, dir.z, 0.5);
+                if (((int) (d / 2.0) + (int) (w / 1.6)) % 2 == 0) {
+                    level.sendParticles(ParticleTypes.CLOUD, p.x, p.y + 1.2, p.z, 1, 0.2, 0.2, 0.2, 0.02);
+                }
+            }
+        }
+        Effects.burst(level, origin.add(dir.scale(1.0)).add(0, 0.5, 0), ParticleTypes.SPLASH, 40, 0.8, 0.3);
+        sound(level, origin, SoundEvents.GENERIC_SPLASH, 1.6F, 0.6F);
+        sound(level, origin, SoundEvents.PLAYER_SPLASH, 1.2F, 0.7F);
+        return true;
+    }
+
+    /** Raio do ceu no alvo que salta para os inimigos proximos. */
+    private static boolean thunderChain(ServerPlayer player, double mult, int lvl) {
+        Hit hit = Targeting.trace(player, Math.min(30.0 + lvl * 0.3, 45.0));
+        if (hit == null) {
+            message(player, "Sem alvo ao alcance!");
+            return false;
+        }
+        ServerLevel level = player.serverLevel();
+        Vec3 pos = hit.pos();
+        strike(level, pos);
+
+        double radius = Math.min(2.0 + lvl * 0.05, 5.0);
+        double blockRadius = Math.min(1.5 + lvl * 0.03, 3.5);
+        DestructionHelper.destroySphere(level, player, pos, blockRadius, LevelManager.destructionPower(lvl) * 0.6);
+
+        Set<LivingEntity> struck = new HashSet<>();
+        List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class,
+                new AABB(pos, pos).inflate(radius), e -> e != player && e.isAlive());
+        for (LivingEntity e : near) {
+            e.hurt(player.damageSources().playerAttack(player), (float) (14.0 * mult));
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
+            struck.add(e);
+        }
+        Effects.burst(level, pos, ParticleTypes.ELECTRIC_SPARK, 50, radius * 0.5, 0.3);
+        Effects.burst(level, pos, ParticleTypes.FLASH, 1, 0.0, 0.0);
+        Effects.ring(level, pos.add(0, 0.2, 0), radius, 30, Effects.LIGHTNING_DUST);
+
+        // Salta de inimigo em inimigo, perdendo forca a cada salto
+        int jumps = Math.min(3 + lvl / 10, 8);
+        Vec3 current = pos;
+        double damage = 14.0 * mult;
+        for (int i = 0; i < jumps; i++) {
+            LivingEntity next = Targeting.nearest(level, player, current, 8.0, struck);
+            if (next == null) {
+                break;
+            }
+            Vec3 target = next.position().add(0, next.getBbHeight() / 2.0, 0);
+            Effects.lightning(level, current, target, 0.5);
+            damage *= 0.75;
+            next.hurt(player.damageSources().playerAttack(player), (float) damage);
+            next.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
+            Effects.burst(level, target, ParticleTypes.ELECTRIC_SPARK, 12, 0.3, 0.2);
+            struck.add(next);
+            current = target;
+        }
+        return true;
+    }
+
+    /** Raio visual (sem dano proprio e sem fogo): o dano e controlado pela habilidade. */
+    private static void strike(ServerLevel level, Vec3 pos) {
+        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+        if (bolt != null) {
+            bolt.moveTo(pos.x, pos.y, pos.z);
+            bolt.setVisualOnly(true);
+            level.addFreshEntity(bolt);
+        }
+    }
+
     // ------------------------------------------------------------ AUXILIARES
 
-    /** Procura o primeiro bloco ou criatura na mira. Retorna null se nao acertar nada. */
-    private static Hit trace(ServerPlayer player, double range) {
-        Vec3 eye = player.getEyePosition();
-        Vec3 reachVec = player.getLookAngle().scale(range);
-        Vec3 end = eye.add(reachVec);
-
-        BlockHitResult blockHit = player.level().clip(
-                new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        double blockDist = blockHit.getType() == HitResult.Type.MISS
-                ? Double.MAX_VALUE : blockHit.getLocation().distanceToSqr(eye);
-
-        AABB box = player.getBoundingBox().expandTowards(reachVec).inflate(1.0);
-        EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(player, eye, end, box,
-                e -> !e.isSpectator() && e.isPickable() && e instanceof LivingEntity, range * range);
-
-        if (entityHit != null && entityHit.getLocation().distanceToSqr(eye) < blockDist) {
-            return new Hit(entityHit.getLocation(), (LivingEntity) entityHit.getEntity());
-        }
-        if (blockHit.getType() != HitResult.Type.MISS) {
-            return new Hit(blockHit.getLocation(), null);
-        }
-        return null;
+    /** Direcao horizontal para onde o jogador esta olhando. */
+    private static Vec3 flatDirection(ServerPlayer player) {
+        float yaw = player.getYRot() * ((float) Math.PI / 180F);
+        return new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
     }
 
     private static void sound(ServerLevel level, Vec3 pos, SoundEvent sound, float volume, float pitch) {

@@ -16,15 +16,31 @@ import java.util.Map;
 public enum Ability {
     // ---- RED (fogo e cura) ----
     FIRE_BOLT(PlayerClass.RED, "Raio de Fogo", "fire_bolt", 1, 10, 20,
-            "Raio flamejante. Com o nivel, alcan\u00e7a mais longe, explode maior e destroi blocos."),
+            "Raio flamejante. Com o nivel, alcanca mais longe, explode maior e destroi blocos."),
     FLAME_BURST(PlayerClass.RED, "Labareda", "flame_burst", 1, 20, 60,
             "Jato de fogo em cone. Com o nivel, fica maior e queima blocos fracos."),
+    FLAME_IMBUE(PlayerClass.RED, "Imbuir Chamas", "flame_imbue", 2, 25, 600,
+            "Imbui a espada e o escudo com fogo por um tempo."),
     HEAL(PlayerClass.RED, "Chama Curativa", "flame_heal", 3, 30, 200,
             "Cura voce e os aliados proximos."),
     FLAME_DASH(PlayerClass.RED, "Investida Flamejante", "flame_dash", 5, 25, 100,
             "Avanca em chamas, queimando e quebrando blocos fracos."),
     IGNEOUS_BLAST(PlayerClass.RED, "Explos\u00e3o \u00cdgnea", "igneous_blast", 8, 60, 400,
-            "Explosao que destroi blocos conforme seu nivel.");
+            "Explosao que destroi blocos conforme seu nivel."),
+
+    // ---- BLUE (agua e super velocidade) ----
+    WATER_JET(PlayerClass.BLUE, "Jato d'\u00c1gua", "water_jet", 1, 10, 20,
+            "Jato de agua em pressao: empurra e apaga o fogo. Cresce com o nivel."),
+    LIGHTNING_DASH(PlayerClass.BLUE, "Rel\u00e2mpago Veloz", "lightning_dash", 1, 20, 50,
+            "Teleporta em alta velocidade deixando um rastro de raios."),
+    WATER_BUBBLE(PlayerClass.BLUE, "Bolha Protetora", "water_bubble", 3, 30, 240,
+            "Bolha que te protege, apaga o fogo e afasta inimigos."),
+    OVERCHARGE(PlayerClass.BLUE, "Sobrecarga", "overcharge", 5, 35, 400,
+            "Velocidade extrema e municao eletrica por um tempo."),
+    TIDAL_WAVE(PlayerClass.BLUE, "Onda de Mar\u00e9", "tidal_wave", 8, 50, 300,
+            "Onda gigante que arrasta inimigos e destroi blocos fracos."),
+    THUNDER_CHAIN(PlayerClass.BLUE, "Trov\u00e3o em Cadeia", "thunder_chain", 12, 70, 500,
+            "Um raio cai no alvo e salta de inimigo em inimigo.");
 
     public final PlayerClass owner;
     public final String displayName;

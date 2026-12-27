@@ -18,6 +18,15 @@ public class Effects {
     public static final ParticleOptions HEAL_DUST = new DustColorTransitionOptions(
             new Vector3f(1.0F, 0.35F, 0.45F), new Vector3f(1.0F, 0.9F, 0.9F), 1.2F);
 
+    // Agua (azul claro -> azul escuro)
+    public static final ParticleOptions WATER_DUST = new DustColorTransitionOptions(
+            new Vector3f(0.25F, 0.65F, 1.0F), new Vector3f(0.05F, 0.25F, 0.9F), 1.3F);
+    // Raio (branco azulado -> azul)
+    public static final ParticleOptions LIGHTNING_DUST = new DustColorTransitionOptions(
+            new Vector3f(0.85F, 0.95F, 1.0F), new Vector3f(0.25F, 0.45F, 1.0F), 1.1F);
+    // Rastro das balas da pistola
+    public static final ParticleOptions GUN_DUST = new DustParticleOptions(new Vector3f(0.6F, 0.85F, 1.0F), 0.7F);
+
     /** Dois vetores perpendiculares a direcao informada. */
     public static Vec3[] basis(Vec3 dir) {
         Vec3 ref = Math.abs(dir.y) > 0.99 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
@@ -103,5 +112,102 @@ public class Effects {
         burst(level, pos, ParticleTypes.LAVA, 8, radius * 0.3, 0.0);
         burst(level, pos, ParticleTypes.SMOKE, 10, radius * 0.3, 0.05);
         shockwave(level, pos.add(0, 0.2, 0), radius, (int) (radius * 8) + 8, ParticleTypes.FLAME);
+    }
+
+    /** Jato de agua: espirais de agua, gotas e bolhas. */
+    public static void waterBeam(ServerLevel level, Vec3 from, Vec3 to, double thickness) {
+        Vec3 diff = to.subtract(from);
+        double length = diff.length();
+        if (length < 0.1) {
+            return;
+        }
+        Vec3 dir = diff.scale(1.0 / length);
+        Vec3[] b = basis(dir);
+        double step = 0.5;
+        int n = (int) (length / step);
+        for (int i = 0; i <= n; i++) {
+            Vec3 c = from.add(dir.scale(i * step));
+            level.sendParticles(ParticleTypes.SPLASH, c.x, c.y, c.z, 2, 0.05, 0.05, 0.05, 0.0);
+            double angle = i * 0.7;
+            for (int s = 0; s < 2; s++) {
+                double a = angle + s * Math.PI;
+                Vec3 p = c.add(b[0].scale(Math.cos(a) * thickness)).add(b[1].scale(Math.sin(a) * thickness));
+                level.sendParticles(WATER_DUST, p.x, p.y, p.z, 1, 0, 0, 0, 0.0);
+            }
+            if (i % 3 == 0) {
+                level.sendParticles(ParticleTypes.BUBBLE, c.x, c.y, c.z, 1, 0.1, 0.1, 0.1, 0.0);
+            }
+        }
+    }
+
+    /** Impacto de agua. */
+    public static void waterImpact(ServerLevel level, Vec3 pos, double radius) {
+        burst(level, pos, ParticleTypes.SPLASH, (int) (25 + radius * 12), radius * 0.5, 0.2);
+        burst(level, pos, WATER_DUST, (int) (15 + radius * 8), radius * 0.5, 0.1);
+        burst(level, pos, ParticleTypes.BUBBLE_POP, 10, radius * 0.4, 0.05);
+        burst(level, pos, ParticleTypes.CLOUD, 6, radius * 0.3, 0.03);
+        shockwave(level, pos.add(0, 0.2, 0), radius, (int) (radius * 8) + 8, WATER_DUST);
+    }
+
+    /** Raio em zigue-zague entre dois pontos. */
+    public static void lightning(ServerLevel level, Vec3 from, Vec3 to, double jag) {
+        Vec3 diff = to.subtract(from);
+        double len = diff.length();
+        if (len < 0.1) {
+            return;
+        }
+        Vec3 dir = diff.scale(1.0 / len);
+        Vec3[] b = basis(dir);
+        int segs = Math.max(2, (int) (len / 1.2));
+        Vec3 prev = from;
+        for (int i = 1; i <= segs; i++) {
+            Vec3 next = from.add(dir.scale(len * i / segs));
+            if (i < segs) {
+                double a = level.random.nextDouble() * 2 * Math.PI;
+                double r = jag * (0.4 + level.random.nextDouble() * 0.6);
+                next = next.add(b[0].scale(Math.cos(a) * r)).add(b[1].scale(Math.sin(a) * r));
+            }
+            sparkLine(level, prev, next);
+            prev = next;
+        }
+    }
+
+    private static void sparkLine(ServerLevel level, Vec3 a, Vec3 b) {
+        Vec3 diff = b.subtract(a);
+        int steps = Math.max(1, (int) (diff.length() / 0.3));
+        for (int i = 0; i <= steps; i++) {
+            Vec3 p = a.add(diff.scale((double) i / steps));
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
+            if (i % 2 == 0) {
+                level.sendParticles(LIGHTNING_DUST, p.x, p.y, p.z, 1, 0, 0, 0, 0.0);
+            }
+        }
+    }
+
+    /** Esfera de particulas (bolha). */
+    public static void sphere(ServerLevel level, Vec3 c, double radius, int points, ParticleOptions particle) {
+        double golden = Math.PI * (3 - Math.sqrt(5));
+        for (int i = 0; i < points; i++) {
+            double y = 1 - 2.0 * (i + 0.5) / points;
+            double r = Math.sqrt(1 - y * y);
+            double th = golden * i;
+            level.sendParticles(particle, c.x + Math.cos(th) * r * radius, c.y + y * radius,
+                    c.z + Math.sin(th) * r * radius, 1, 0, 0, 0, 0.0);
+        }
+    }
+
+    /** Rastro fino das balas. */
+    public static void tracer(ServerLevel level, Vec3 from, Vec3 to) {
+        Vec3 diff = to.subtract(from);
+        double len = diff.length();
+        if (len < 0.5) {
+            return;
+        }
+        Vec3 step = diff.normalize().scale(1.2);
+        int n = (int) (len / 1.2);
+        for (int i = 0; i <= n; i++) {
+            Vec3 p = from.add(step.scale(i));
+            level.sendParticles(GUN_DUST, p.x, p.y, p.z, 1, 0, 0, 0, 0.0);
+        }
     }
 }

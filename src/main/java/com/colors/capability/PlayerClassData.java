@@ -17,6 +17,9 @@ public class PlayerClassData {
     private long nextPunchTime = 0;
     private float energy = 0;
     private int lastSyncedEnergy = -1;
+    private long imbueEnd = 0;
+    private long overchargeEnd = 0;
+    private long bubbleEnd = 0;
     private final long[] cooldownEnd = new long[Ability.values().length];
 
     public PlayerClass getPlayerClass() { return playerClass; }
@@ -45,6 +48,15 @@ public class PlayerClassData {
 
     public int getLastSyncedEnergy() { return lastSyncedEnergy; }
     public void setLastSyncedEnergy(int lastSyncedEnergy) { this.lastSyncedEnergy = lastSyncedEnergy; }
+
+    public long getImbueEnd() { return imbueEnd; }
+    public void setImbueEnd(long imbueEnd) { this.imbueEnd = imbueEnd; }
+
+    public long getOverchargeEnd() { return overchargeEnd; }
+    public void setOverchargeEnd(long overchargeEnd) { this.overchargeEnd = overchargeEnd; }
+
+    public long getBubbleEnd() { return bubbleEnd; }
+    public void setBubbleEnd(long bubbleEnd) { this.bubbleEnd = bubbleEnd; }
 
     public long getCooldownEnd(int abilityId) {
         return (abilityId >= 0 && abilityId < cooldownEnd.length) ? cooldownEnd[abilityId] : 0;
