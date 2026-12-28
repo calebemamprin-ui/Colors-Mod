@@ -8,13 +8,34 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import com.colors.EnergyManager;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /** Passivas das origens e memoria do ultimo alvo atacado. */
 @Mod.EventBusSubscriber(modid = ColorsMod.MODID)
 public class PassiveEvents {
+
+    // Green: com Absorcao ativa, 70% do dano vira vida (metade) e energia
+    @SubscribeEvent
+    public static void onHurt(LivingHurtEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer)) {
+            return;
+        }
+        ServerPlayer player = (ServerPlayer) event.getEntity();
+        PlayerClassData data = ClassManager.getData(player);
+        if (data == null || player.level().getGameTime() >= data.getAbsorbEnd()) {
+            return;
+        }
+        float absorbed = event.getAmount() * 0.7F;
+        event.setAmount(event.getAmount() - absorbed);
+        player.heal(absorbed * 0.5F);
+        data.setEnergy(Math.min(EnergyManager.maxEnergy(data), data.getEnergy() + absorbed * 1.5F));
+        player.serverLevel().sendParticles(Effects.WIND_DUST, player.getX(), player.getY() + 1.0, player.getZ(),
+                12, 0.5, 0.7, 0.5, 0.0);
+    }
 
     @SubscribeEvent
     public static void onAttack(LivingAttackEvent event) {

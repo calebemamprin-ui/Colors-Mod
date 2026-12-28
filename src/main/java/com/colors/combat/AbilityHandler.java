@@ -76,6 +76,11 @@ public class AbilityHandler {
             case OVERCHARGE -> overcharge(player, data, now, lvl);
             case TIDAL_WAVE -> tidalWave(player, mult, lvl);
             case THUNDER_IMPACT -> thunderImpact(player, data, now, lvl);
+            case WIND_SLASH -> GreenAbilities.windSlash(player, mult, lvl);
+            case WIND_VORTEX -> GreenAbilities.vortex(player, mult, lvl);
+            case ABSORB -> GreenAbilities.absorb(player, data, now, lvl);
+            case WIND_DASH -> GreenAbilities.windDash(player, mult, lvl);
+            case HURRICANE -> GreenAbilities.hurricane(player, mult, lvl);
             default -> false;
         };
         if (!success) {

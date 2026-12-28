@@ -16,6 +16,9 @@ public class ModItems {
     public static final RegistryObject<Item> BLUE_GUN = ITEMS.register("blue_gun",
             () -> new BlueGunItem(new Item.Properties().stacksTo(1)));
 
+    public static final RegistryObject<Item> GREEN_AXE = ITEMS.register("green_axe",
+            () -> new GreenAxeItem(new Item.Properties().stacksTo(1)));
+
     public static final RegistryObject<Item> RED_SHIELD = ITEMS.register("red_shield",
             () -> new RedShieldItem(new Item.Properties().stacksTo(1).fireResistant()));
 }

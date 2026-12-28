@@ -68,6 +68,10 @@ public class PlayerClassData {
     public long getLastTargetTick() { return lastTargetTick; }
     public void setLastTargetTick(long lastTargetTick) { this.lastTargetTick = lastTargetTick; }
 
+    private long absorbEnd = 0;
+    public long getAbsorbEnd() { return absorbEnd; }
+    public void setAbsorbEnd(long absorbEnd) { this.absorbEnd = absorbEnd; }
+
     private int leapPhase = 0;       // 0 = nada, 1 = subindo, 2 = em voo
     private long leapStart = 0;
     private long leapLaunch = 0;

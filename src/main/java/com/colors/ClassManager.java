@@ -96,6 +96,8 @@ public class ClassManager {
             give(player, new ItemStack(ModItems.RED_SHIELD.get()));
         } else if (pc == PlayerClass.BLUE) {
             give(player, new ItemStack(ModItems.BLUE_GUN.get()));
+        } else if (pc == PlayerClass.GREEN) {
+            give(player, new ItemStack(ModItems.GREEN_AXE.get()));
         }
     }
 

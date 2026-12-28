@@ -72,6 +72,11 @@ public class AuraEvents {
             }
         }
 
+        // Absorcao do Green: esfera de vento em volta do corpo
+        if (now < data.getAbsorbEnd()) {
+            Effects.sphere(level, player.position().add(0, 1.0, 0), 1.4, 8, Effects.WIND_DUST);
+        }
+
         // Bolha Protetora do Blue
         if (now < data.getBubbleEnd()) {
             Vec3 c = player.position().add(0, 1.0, 0);

@@ -40,7 +40,19 @@ public enum Ability {
     TIDAL_WAVE(PlayerClass.BLUE, "Onda de Mar\u00e9", "tidal_wave", 8, 50, 300,
             "Onda gigante que arrasta inimigos e destroi blocos fracos."),
     THUNDER_IMPACT(PlayerClass.BLUE, "Impacto Trovejante", "thunder_impact", 12, 70, 600,
-            "Salto gigante: ao cair, voce e lancado para onde olha e explode em raios.");
+            "Salto gigante: ao cair, voce e lancado para onde olha e explode em raios."),
+
+    // ---- GREEN (vento e absorcao) ----
+    WIND_SLASH(PlayerClass.GREEN, "Corte de Vento", "wind_slash", 1, 12, 30,
+            "Lamina de vento em linha: empurra inimigos e corta blocos fracos. Cresce com o nivel."),
+    WIND_VORTEX(PlayerClass.GREEN, "V\u00f3rtice", "wind_vortex", 1, 20, 80,
+            "Puxa os inimigos para o ponto mirado."),
+    ABSORB(PlayerClass.GREEN, "Absor\u00e7\u00e3o", "absorb", 3, 30, 300,
+            "Absorve parte do dano que recebe e o converte em vida e energia."),
+    WIND_DASH(PlayerClass.GREEN, "Impulso do Vento", "wind_dash", 5, 25, 100,
+            "Avanca num impulso de vento, afastando quem estiver no caminho."),
+    HURRICANE(PlayerClass.GREEN, "Furac\u00e3o", "hurricane", 8, 60, 450,
+            "Furacao em volta de voce: joga os inimigos para o alto e quebra blocos fracos.");
 
     public final PlayerClass owner;
     public final String displayName;

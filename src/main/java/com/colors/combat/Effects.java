@@ -19,6 +19,10 @@ public class Effects {
     public static final ParticleOptions HEAL_DUST = new DustColorTransitionOptions(
             new Vector3f(1.0F, 0.35F, 0.45F), new Vector3f(1.0F, 0.9F, 0.9F), 1.2F);
 
+    // Vento (verde -> branco esverdeado)
+    public static final ParticleOptions WIND_DUST = new DustColorTransitionOptions(
+            new Vector3f(0.35F, 1.0F, 0.45F), new Vector3f(0.85F, 1.0F, 0.9F), 1.3F);
+
     // Agua (azul claro -> azul escuro)
     public static final ParticleOptions WATER_DUST = new DustColorTransitionOptions(
             new Vector3f(0.25F, 0.65F, 1.0F), new Vector3f(0.05F, 0.25F, 0.9F), 1.3F);
