@@ -31,6 +31,12 @@ public class GunHandler {
         Vec3 muzzle = eye.add(look.scale(0.9)).add(b[0].scale(0.28)).add(0, -0.22, 0);
 
         Targeting.Hit hit = Targeting.trace(player, RANGE);
+        if (hit == null || hit.entity() == null) {
+            Targeting.Hit assisted = Targeting.assist(player, RANGE, 0.8, 0.045);
+            if (assisted != null) {
+                hit = assisted;
+            }
+        }
         Vec3 end = hit != null ? hit.pos() : eye.add(look.scale(RANGE));
 
         Effects.tracer(level, muzzle, end);

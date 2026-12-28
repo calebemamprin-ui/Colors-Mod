@@ -1,5 +1,6 @@
 package com.colors.combat;
 
+import com.colors.ClassManager;
 import com.colors.LevelManager;
 import com.colors.capability.PlayerClassData;
 import com.colors.combat.Targeting.Hit;
@@ -29,8 +30,11 @@ public class GreenAbilities {
         Vec3 look = player.getLookAngle();
         Vec3[] b = Effects.basis(look);
         double range = Math.min(14.0 + lvl * 0.2, 26.0);
-        double width = Math.min(1.5 + lvl * 0.03, 3.5);
-        double power = LevelManager.destructionPower(lvl) * 0.4;
+        PlayerClassData data = ClassManager.getData(player);
+        boolean charged = Absorb.charged(player, data);
+        double boost = charged ? Absorb.boost(data) : 1.0;
+        double width = Math.min(1.5 + lvl * 0.03, 3.5) * Math.min(boost, 2.0);
+        double power = LevelManager.destructionPower(lvl) * 0.4 * boost;
         int[] debris = {DestructionHelper.DEBRIS_BUDGET};
         int r = (int) Math.ceil(width * 0.6);
 
@@ -53,6 +57,7 @@ public class GreenAbilities {
             }
         }
 
+        boolean hitAny = false;
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(reach), e -> e != player && e.isAlive());
         for (LivingEntity e : targets) {
@@ -65,8 +70,10 @@ public class GreenAbilities {
             if (side > width + e.getBbWidth() / 2.0) {
                 continue;
             }
-            e.hurt(player.damageSources().playerAttack(player), (float) (7.0 * mult));
-            e.setDeltaMovement(e.getDeltaMovement().add(look.x * 1.2, 0.3, look.z * 1.2));
+            e.hurt(player.damageSources().playerAttack(player), (float) (7.0 * mult * boost));
+            hitAny = true;
+            double push = 1.2 * Math.min(boost, 3.0);
+            e.setDeltaMovement(e.getDeltaMovement().add(look.x * push, 0.3, look.z * push));
             e.hurtMarked = true;
         }
 
@@ -81,6 +88,9 @@ public class GreenAbilities {
             if (((int) (d / 1.5)) % 3 == 0) {
                 level.sendParticles(ParticleTypes.SWEEP_ATTACK, c.x, c.y, c.z, 1, 0, 0, 0, 0);
             }
+        }
+        if (charged && hitAny) {
+            Absorb.spend(player, data, eye.add(look.scale(reach * 0.5)));
         }
         sound(level, player.position(), SoundEvents.PHANTOM_SWOOP, 1.2F, 1.4F);
         return true;
@@ -122,6 +132,7 @@ public class GreenAbilities {
         ServerLevel level = player.serverLevel();
         int duration = Math.min(120 + lvl * 2, 400);
         data.setAbsorbEnd(now + duration);
+        data.setAbsorbCharge(0);
         Vec3 c = player.position().add(0, 1.0, 0);
         Effects.sphere(level, c, 1.5, 40, Effects.WIND_DUST);
         Effects.ring(level, player.position().add(0, 0.1, 0), 2.0, 24, Effects.WIND_DUST);

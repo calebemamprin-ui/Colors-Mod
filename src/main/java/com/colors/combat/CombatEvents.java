@@ -30,6 +30,13 @@ public class CombatEvents {
     public static void onAttackEntity(AttackEntityEvent event) {
         if (ClassManager.isCombatMode(event.getEntity())) {
             event.setCanceled(true);
+            return;
+        }
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer
+                && event.getTarget() instanceof net.minecraft.world.entity.LivingEntity
+                && Effects.isSharp(event.getEntity().getMainHandItem())) {
+            net.minecraft.server.level.ServerPlayer p = (net.minecraft.server.level.ServerPlayer) event.getEntity();
+            Effects.slash(p.serverLevel(), p, (net.minecraft.world.entity.LivingEntity) event.getTarget(), false);
         }
     }
 }

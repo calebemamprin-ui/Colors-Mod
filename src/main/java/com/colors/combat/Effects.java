@@ -1,6 +1,13 @@
 package com.colors.combat;
 
+import com.colors.ClassManager;
+import com.colors.data.PlayerClass;
 import com.colors.particle.ModParticles;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -18,6 +25,8 @@ public class Effects {
     // Poeira rosada para cura
     public static final ParticleOptions HEAL_DUST = new DustColorTransitionOptions(
             new Vector3f(1.0F, 0.35F, 0.45F), new Vector3f(1.0F, 0.9F, 0.9F), 1.2F);
+
+    public static final ParticleOptions WHITE_DUST = new DustParticleOptions(new Vector3f(1.0F, 1.0F, 1.0F), 1.0F);
 
     // Vento (verde -> branco esverdeado)
     public static final ParticleOptions WIND_DUST = new DustColorTransitionOptions(
@@ -235,5 +244,34 @@ public class Effects {
                         dir.x, 0.08, dir.z, 0.3);
             }
         }
+    }
+
+    public static boolean isSharp(ItemStack stack) {
+        return stack.getItem() instanceof SwordItem || stack.getItem() instanceof AxeItem;
+    }
+
+    /** Corte em arco (crescente) no alvo, na cor da origem do jogador. */
+    public static void slash(ServerLevel level, ServerPlayer player, LivingEntity target, boolean big) {
+        Vec3 look = player.getLookAngle();
+        Vec3[] b = basis(look);
+        Vec3 c = target.position().add(0, target.getBbHeight() * 0.55, 0).subtract(look.scale(0.4));
+        PlayerClass pc = ClassManager.getPlayerClass(player);
+        ParticleOptions dust = pc == PlayerClass.RED ? RED_DUST : pc == PlayerClass.BLUE ? LIGHTNING_DUST
+                : pc == PlayerClass.GREEN ? WIND_DUST : WHITE_DUST;
+        double tilt = (level.random.nextDouble() - 0.5) * 1.2 + 0.6;
+        double radius = big ? 1.5 : 1.1;
+        for (int i = 0; i <= 14; i++) {
+            double ang = (-1.0 + 2.0 * i / 14) * 1.1;
+            double x = Math.sin(ang) * radius;
+            double y = (Math.cos(ang) - 0.75) * radius;
+            double rx = x * Math.cos(tilt) - y * Math.sin(tilt);
+            double ry = x * Math.sin(tilt) + y * Math.cos(tilt);
+            Vec3 p = c.add(b[0].scale(rx)).add(b[1].scale(ry));
+            level.sendParticles(dust, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
+            if (i % 3 == 0) {
+                level.sendParticles(ParticleTypes.CRIT, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0.05);
+            }
+        }
+        level.sendParticles(ParticleTypes.SWEEP_ATTACK, c.x + look.x * 0.3, c.y, c.z + look.z * 0.3, 1, 0, 0, 0, 0);
     }
 }

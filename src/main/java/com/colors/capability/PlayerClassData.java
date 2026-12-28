@@ -68,6 +68,10 @@ public class PlayerClassData {
     public long getLastTargetTick() { return lastTargetTick; }
     public void setLastTargetTick(long lastTargetTick) { this.lastTargetTick = lastTargetTick; }
 
+    private float absorbCharge = 0;
+    public float getAbsorbCharge() { return absorbCharge; }
+    public void setAbsorbCharge(float absorbCharge) { this.absorbCharge = absorbCharge; }
+
     private long absorbEnd = 0;
     public long getAbsorbEnd() { return absorbEnd; }
     public void setAbsorbEnd(long absorbEnd) { this.absorbEnd = absorbEnd; }

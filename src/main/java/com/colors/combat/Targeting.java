@@ -12,6 +12,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /** Mira e busca de alvos (servidor). */
@@ -55,6 +56,79 @@ public class Targeting {
             if (d < bestDist) {
                 best = e;
                 bestDist = d;
+            }
+        }
+        return best;
+    }
+
+    /** Corpo a corpo com hitbox aumentada: acerta quem passar perto da mira (inflate = folga em blocos). */
+    public static LivingEntity melee(ServerPlayer player, double reach, double inflate) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        Vec3 end = eye.add(look.scale(reach));
+        AABB box = player.getBoundingBox().expandTowards(look.scale(reach)).inflate(1.5);
+        LivingEntity best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != player && e.isAlive() && !e.isSpectator())) {
+            AABB bb = e.getBoundingBox().inflate(inflate);
+            Optional<Vec3> hit = bb.clip(eye, end);
+            double d;
+            if (hit.isPresent()) {
+                d = hit.get().distanceToSqr(eye);
+            } else if (bb.contains(eye)) {
+                d = 0;
+            } else {
+                continue;
+            }
+            if (d < bestDist) {
+                best = e;
+                bestDist = d;
+            }
+        }
+        if (best == null) {
+            return null;
+        }
+        Vec3 center = best.position().add(0, best.getBbHeight() * 0.5, 0);
+        BlockHitResult wall = player.level().clip(
+                new ClipContext(eye, center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        return wall.getType() == HitResult.Type.MISS ? best : null;
+    }
+
+    /**
+     * Mira assistida: se a mira passa perto de uma criatura (a folga cresce com a distancia),
+     * o tiro vai nela. Precisa de linha de visao livre.
+     */
+    public static Hit assist(ServerPlayer player, double range, double baseRadius, double perBlock) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        AABB box = new AABB(eye, eye.add(look.scale(range))).inflate(6.0);
+        Hit best = null;
+        double bestScore = Double.MAX_VALUE;
+        for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != player && e.isAlive() && !e.isSpectator() && e.attackable()
+                        && !(e instanceof net.minecraft.world.entity.TamableAnimal
+                        && ((net.minecraft.world.entity.TamableAnimal) e).isTame()))) {
+            Vec3 center = e.position().add(0, e.getBbHeight() * 0.5, 0);
+            Vec3 rel = center.subtract(eye);
+            double along = rel.dot(look);
+            if (along < 1.0 || along > range) {
+                continue;
+            }
+            double perp = rel.subtract(look.scale(along)).length();
+            double allowed = baseRadius + perBlock * along + e.getBbWidth() * 0.5;
+            if (perp > allowed) {
+                continue;
+            }
+            BlockHitResult wall = player.level().clip(
+                    new ClipContext(eye, center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            if (wall.getType() != HitResult.Type.MISS) {
+                continue;
+            }
+            double score = perp / allowed;
+            if (score < bestScore) {
+                bestScore = score;
+                best = new Hit(center, e);
             }
         }
         return best;

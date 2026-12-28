@@ -32,6 +32,7 @@ public class PassiveEvents {
         float absorbed = event.getAmount() * 0.7F;
         event.setAmount(event.getAmount() - absorbed);
         player.heal(absorbed * 0.5F);
+        data.setAbsorbCharge(Math.min(60.0F, data.getAbsorbCharge() + absorbed));
         data.setEnergy(Math.min(EnergyManager.maxEnergy(data), data.getEnergy() + absorbed * 1.5F));
         player.serverLevel().sendParticles(Effects.WIND_DUST, player.getX(), player.getY() + 1.0, player.getZ(),
                 12, 0.5, 0.7, 0.5, 0.0);

@@ -8,6 +8,8 @@ import com.colors.network.PunchPacket;
 import com.colors.network.ToggleCombatPacket;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -78,6 +80,18 @@ public class ClientEvents {
         if (ClientClassData.combatMode && mc.player != null && mc.screen == null) {
             event.setCanceled(true);
         }
+    }
+
+    // Quem tem uma origem pula um pouco mais alto, e o bonus cresce com o nivel
+    @SubscribeEvent
+    public static void onJump(LivingEvent.LivingJumpEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || event.getEntity() != mc.player || ClientClassData.current == PlayerClass.NONE) {
+            return;
+        }
+        double bonus = Math.min(0.04 + ClientClassData.level * 0.002, 0.14);
+        Vec3 m = mc.player.getDeltaMovement();
+        mc.player.setDeltaMovement(m.x, m.y + bonus, m.z);
     }
 
     @SubscribeEvent

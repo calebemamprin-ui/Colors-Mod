@@ -51,19 +51,29 @@ public class CombatHandler {
         data.setLastPunchTime(now);
         int step = Math.min(data.getComboStep(), MAX_COMBO - 1);
 
-        LivingEntity target = findTarget(player);
+        LivingEntity target = Targeting.melee(player, 4.2, 0.7);
         if (target == null) {
             data.setComboStep(0); // errou: combo zera
             return;
         }
 
-        float damage = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE) * DAMAGE_MULT[step]);
+        boolean charged = Absorb.charged(player, data);
+        double boost = charged ? Absorb.boost(data) : 1.0;
+        float damage = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE) * DAMAGE_MULT[step] * boost);
         target.invulnerableTime = 0; // permite acertar varios socos seguidos
         boolean hurt = target.hurt(player.damageSources().playerAttack(player), damage);
 
         boolean withSword = player.getMainHandItem().getItem() instanceof RedSwordItem
                 && ClassManager.isImbued(player);
         if (hurt) {
+            if (Effects.isSharp(player.getMainHandItem())) {
+                Effects.slash(player.serverLevel(), player, target, step == MAX_COMBO - 1);
+            }
+            if (charged) {
+                float yawR = player.getYRot() * ((float) Math.PI / 180F);
+                target.knockback(Math.min(0.8 + boost * 0.5, 3.0), Math.sin(yawR), -Math.cos(yawR));
+                Absorb.spend(player, data, target.position().add(0, target.getBbHeight() * 0.5, 0));
+            }
             if (withSword) {
                 target.setSecondsOnFire(3);
             }
