@@ -255,6 +255,7 @@ public class WaterOrbs {
         }
         DestructionHelper.destroySphere(level, owner, at, orb.splash, orb.power);
         Effects.impact(level, at, orb.splash);
+        Elements.cook(level, new AABB(at, at).inflate(orb.splash + 0.5));
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.6F, 1.5F);
     }
 
@@ -280,6 +281,7 @@ public class WaterOrbs {
         }
         DestructionHelper.destroySphere(level, owner, at, orb.splash, orb.power);
         Effects.waterImpact(level, at, orb.splash);
+        Elements.douse(level, owner, at, orb.splash + 1.0);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 0.7F, 1.4F);
     }
 

@@ -133,6 +133,7 @@ public class AbilityHandler {
                 e.setSecondsOnFire(3);
             }
             Effects.impact(level, hit.pos(), impactRadius);
+            Elements.cook(level, new AABB(hit.pos(), hit.pos()).inflate(impactRadius + 0.5));
             sound(level, hit.pos(), SoundEvents.GENERIC_EXPLODE, 0.5F + (float) impactRadius * 0.15F, 1.5F);
         }
         sound(level, player.position(), SoundEvents.BLAZE_SHOOT, 0.9F, 1.1F);
@@ -186,6 +187,8 @@ public class AbilityHandler {
             target.hurt(player.damageSources().playerAttack(player), (float) (5.0 * mult));
             target.setSecondsOnFire(5 + lvl / 10);
         }
+
+        Elements.cookCone(level, eye, look, reach, minDot);
 
         // Visual: faixas de chamas que se alargam em cone, soltas para frente
         Vec3 start = eye.add(0, -0.3, 0).add(look.scale(0.6));
@@ -289,6 +292,7 @@ public class AbilityHandler {
             target.setSecondsOnFire(4);
         }
 
+        Elements.cook(level, path);
         Vec3 from = player.position().add(0, 0.6, 0);
         Effects.beam(level, from, from.add(dir.scale(5.0)), 0.35);
         Effects.burst(level, from, ParticleTypes.FLAME, 20, 0.4, 0.08);
@@ -330,6 +334,8 @@ public class AbilityHandler {
                 target.knockback(0.8, -push.x, -push.z);
             }
         }
+
+        Elements.cook(level, new AABB(center, center).inflate(damageRadius));
 
         // Visual: nucleo, ondas de choque, coluna de fogo, chuva de lava e fumaca
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
@@ -486,7 +492,9 @@ public class AbilityHandler {
                 player.getBoundingBox().inflate(4.0), e -> e != player && e.isAlive());
         for (LivingEntity e : near) {
             e.knockback(0.8, player.getX() - e.getX(), player.getZ() - e.getZ());
+            e.clearFire();
         }
+        Elements.douse(level, player, player.position(), 3.0);
 
         Vec3 c = player.position().add(0, 1.0, 0);
         Effects.sphere(level, c, 1.6, 40, ParticleTypes.BUBBLE);
@@ -570,6 +578,9 @@ public class AbilityHandler {
 
         // Visual: parede de agua avancando (particulas proprias, grandes e brilhantes)
         Effects.waveWall(level, origin, dir, right, reach, halfWidth);
+        for (double dd = 2.0; dd <= reach; dd += 3.0) {
+            Elements.douse(level, player, origin.add(dir.scale(dd)), Math.min(halfWidth, 3.0));
+        }
         Effects.burst(level, origin.add(dir.scale(1.0)).add(0, 0.5, 0), ParticleTypes.SPLASH, 40, 0.8, 0.3);
         sound(level, origin, SoundEvents.GENERIC_SPLASH, 1.6F, 0.6F);
         sound(level, origin, SoundEvents.PLAYER_SPLASH, 1.2F, 0.7F);
