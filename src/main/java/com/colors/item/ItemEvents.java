@@ -6,7 +6,7 @@ import com.colors.capability.PlayerClassData;
 import com.colors.combat.Effects;
 import com.colors.combat.WeaponManager;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.event.entity.ItemTossEvent;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
