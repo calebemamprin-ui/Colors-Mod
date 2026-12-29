@@ -59,10 +59,12 @@ public class WaterOrbs {
         final float damage;
         final double splash;
         final double power;
+        final boolean fire;
         int age = 0;
 
         Orb(ServerLevel level, UUID owner, Vec3 pos, Vec3 vel, LivingEntity target,
-            float damage, double splash, double power) {
+            float damage, double splash, double power, boolean fire) {
+            this.fire = fire;
             this.level = level;
             this.owner = owner;
             this.pos = pos;
@@ -106,11 +108,16 @@ public class WaterOrbs {
     }
 
     public static void launch(ServerPlayer player, double mult, int lvl) {
+        launch(player, mult, lvl, false);
+    }
+
+    /** fire = bolas de fogo (menos teleguiadas, queimam e explodem); senao esferas d'agua. */
+    public static void launch(ServerPlayer player, double mult, int lvl, boolean fire) {
         ServerLevel level = player.serverLevel();
         int count = Math.min(3 + lvl / 20, 6);
         double seek = Math.min(24.0 + lvl * 0.3, 40.0);
-        double splash = Math.min(1.0 + lvl * 0.03, 2.5);
-        double power = LevelManager.destructionPower(lvl) * 0.25;
+        double splash = Math.min(1.0 + lvl * 0.03, 2.5) + (fire ? 0.3 : 0.0);
+        double power = LevelManager.destructionPower(lvl) * (fire ? 0.4 : 0.25);
 
         // Todas as esferas vao no ultimo alvo atacado; sem ele, se dividem entre os inimigos mais proximos
         LivingEntity priority = priorityTarget(level, player, seek * 1.5);
@@ -128,11 +135,11 @@ public class WaterOrbs {
             Vec3 vel = look.scale(0.4).add(b[0].scale(spread * 0.22)).add(b[1].scale(0.12));
             LivingEntity target = priority != null ? priority
                     : (candidates.isEmpty() ? null : candidates.get(i % candidates.size()));
-            ORBS.add(new Orb(level, player.getUUID(), pos, vel, target, (float) (6.0 * mult), splash, power));
+            ORBS.add(new Orb(level, player.getUUID(), pos, vel, target, (float) (6.0 * mult), splash, power, fire));
         }
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 0.8F, 1.5F);
-        Effects.burst(level, eye.add(look.scale(0.8)), ModParticles.WATER_BLOB.get(), 15, 0.4, 0.05);
+                fire ? SoundEvents.FIRECHARGE_USE : SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 0.8F, 1.5F);
+        Effects.burst(level, eye.add(look.scale(0.8)), (fire ? ModParticles.FIRE_PUFF.get() : ModParticles.WATER_BLOB.get()), 15, 0.4, 0.05);
     }
 
     @SubscribeEvent
@@ -179,7 +186,8 @@ public class WaterOrbs {
                 Vec3 targetPos = o.target.position().add(0, o.target.getBbHeight() * 0.5, 0);
                 Vec3 desired = targetPos.subtract(o.pos);
                 if (desired.lengthSqr() > 1.0E-4) {
-                    o.vel = o.vel.scale(1.0 - TURN).add(desired.normalize().scale(MAX_SPEED * TURN));
+                    double turn = o.fire ? 0.07 : TURN;
+                    o.vel = o.vel.scale(1.0 - turn).add(desired.normalize().scale(MAX_SPEED * turn));
                 }
             }
             double speed = o.vel.length();
@@ -216,15 +224,45 @@ public class WaterOrbs {
             o.pos = next;
 
             // Visual: nucleo brilhante + rastro de gotas
-            level.sendParticles(ModParticles.WATER_ORB.get(), o.pos.x, o.pos.y, o.pos.z, 1, 0, 0, 0, 0.0);
-            level.sendParticles(ModParticles.WATER_BLOB.get(), o.pos.x, o.pos.y, o.pos.z, 2, 0.1, 0.1, 0.1, 0.02);
-            if (o.age % 3 == 0) {
-                level.sendParticles(ParticleTypes.BUBBLE, o.pos.x, o.pos.y, o.pos.z, 1, 0.1, 0.1, 0.1, 0.0);
+            if (o.fire) {
+                level.sendParticles(ModParticles.FIRE_BIG.get(), o.pos.x, o.pos.y, o.pos.z, 1, 0, 0, 0, 0.0);
+                level.sendParticles(ModParticles.FIRE_PUFF.get(), o.pos.x, o.pos.y, o.pos.z, 2, 0.12, 0.12, 0.12, 0.02);
+                level.sendParticles(ParticleTypes.FLAME, o.pos.x, o.pos.y, o.pos.z, 1, 0.1, 0.1, 0.1, 0.01);
+                if (o.age % 3 == 0) {
+                    level.sendParticles(ParticleTypes.SMOKE, o.pos.x, o.pos.y, o.pos.z, 1, 0.1, 0.1, 0.1, 0.0);
+                }
+            } else {
+                level.sendParticles(ModParticles.WATER_ORB.get(), o.pos.x, o.pos.y, o.pos.z, 1, 0, 0, 0, 0.0);
+                level.sendParticles(ModParticles.WATER_BLOB.get(), o.pos.x, o.pos.y, o.pos.z, 2, 0.1, 0.1, 0.1, 0.02);
+                level.sendParticles(ModParticles.WATER_PUFF.get(), o.pos.x, o.pos.y, o.pos.z, 1, 0.12, 0.12, 0.12, 0.01);
+                if (o.age % 3 == 0) {
+                    level.sendParticles(ParticleTypes.BUBBLE, o.pos.x, o.pos.y, o.pos.z, 1, 0.1, 0.1, 0.1, 0.0);
+                }
             }
         }
     }
 
+    private static void detonateFire(ServerLevel level, ServerPlayer owner, Orb orb, Vec3 at, LivingEntity direct) {
+        if (direct != null) {
+            direct.hurt(owner.damageSources().playerAttack(owner), orb.damage);
+            direct.setSecondsOnFire(5);
+        }
+        List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class,
+                new AABB(at, at).inflate(orb.splash), e -> e != direct && isValidTarget(e, owner));
+        for (LivingEntity e : near) {
+            e.hurt(owner.damageSources().playerAttack(owner), orb.damage * 0.5F);
+            e.setSecondsOnFire(3);
+        }
+        DestructionHelper.destroySphere(level, owner, at, orb.splash, orb.power);
+        Effects.impact(level, at, orb.splash);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.6F, 1.5F);
+    }
+
     private static void detonate(ServerLevel level, ServerPlayer owner, Orb orb, Vec3 at, LivingEntity direct) {
+        if (orb.fire) {
+            detonateFire(level, owner, orb, at, direct);
+            return;
+        }
         if (direct != null) {
             direct.hurt(owner.damageSources().playerAttack(owner), orb.damage);
             direct.clearFire();

@@ -31,6 +31,8 @@ public class MobilityEvents {
         }
         int lvl = data.getLevel();
         float dist = event.getDistance();
+        // Altura segura maior: +4 blocos e mais 0,25 por nivel (maximo +12). Dano so em quedas realmente altas.
+        event.setDistance(Math.max(0.0F, dist - (float) Math.min(4.0 + lvl * 0.25, 12.0)));
         // -6% de dano por nivel (nivel 5 = -30%, nivel 15 ou mais = -90%)
         event.setDamageMultiplier(event.getDamageMultiplier() * (float) (1.0 - Math.min(0.9, lvl * 0.06)));
 

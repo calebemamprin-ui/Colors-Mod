@@ -4,6 +4,7 @@ import com.colors.ClassManager;
 import com.colors.ColorsMod;
 import com.colors.capability.PlayerClassData;
 import com.colors.data.PlayerClass;
+import com.colors.particle.ModParticles;
 import com.colors.item.RedShieldItem;
 import com.colors.item.RedSwordItem;
 import net.minecraft.core.particles.ParticleTypes;
@@ -52,6 +53,7 @@ public class AuraEvents {
                     double t = level.random.nextDouble() * 1.4;
                     Vec3 p = hand.add(look.scale(t * 0.6)).add(0, t * 0.7, 0);
                     level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0.0);
+                    level.sendParticles(ModParticles.FIRE_PUFF.get(), p.x, p.y, p.z, 1, 0.08, 0.08, 0.08, 0.0);
                 }
                 level.sendParticles(Effects.FIRE_DUST, hand.x, hand.y + 0.4, hand.z, 1, 0.1, 0.3, 0.1, 0.0);
             }

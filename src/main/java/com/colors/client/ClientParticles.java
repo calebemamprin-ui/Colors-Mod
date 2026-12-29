@@ -17,11 +17,17 @@ public class ClientParticles {
         event.registerSpriteSet(ModParticles.WATER_BLOB.get(),
                 sprites -> new GlowParticle.Provider(sprites, 0.22F, 16, 0.02F, 0.92F));
         event.registerSpriteSet(ModParticles.WATER_WAVE.get(),
-                sprites -> new GlowParticle.Provider(sprites, 0.75F, 24, 0.0F, 0.93F));
+                sprites -> new GlowParticle.Provider(sprites, 0.9F, 24, 0.0F, 0.93F));
         event.registerSpriteSet(ModParticles.WATER_ORB.get(),
                 sprites -> new GlowParticle.Provider(sprites, 0.38F, 4, 0.0F, 0.9F));
         event.registerSpriteSet(ModParticles.FOAM.get(),
                 sprites -> new GlowParticle.Provider(sprites, 0.6F, 26, -0.01F, 0.95F));
+        event.registerSpriteSet(ModParticles.FIRE_PUFF.get(),
+                sprites -> new GlowParticle.Provider(sprites, 0.5F, 14, -0.015F, 0.9F));
+        event.registerSpriteSet(ModParticles.FIRE_BIG.get(),
+                sprites -> new GlowParticle.Provider(sprites, 1.0F, 16, -0.01F, 0.92F));
+        event.registerSpriteSet(ModParticles.WATER_PUFF.get(),
+                sprites -> new GlowParticle.Provider(sprites, 0.55F, 22, 0.0F, 0.93F));
         event.registerSpriteSet(ModParticles.SPARK.get(),
                 sprites -> new GlowParticle.Provider(sprites, 0.3F, 8, 0.0F, 0.9F));
     }

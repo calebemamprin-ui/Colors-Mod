@@ -63,6 +63,7 @@ public class Effects {
         for (int i = 0; i <= n; i++) {
             Vec3 c = from.add(dir.scale(i * step));
             level.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 1, 0.03, 0.03, 0.03, 0.0);
+            level.sendParticles(ModParticles.FIRE_PUFF.get(), c.x, c.y, c.z, 1, 0.06, 0.06, 0.06, 0.0);
             double angle = i * 0.8;
             for (int s = 0; s < 2; s++) {
                 double a = angle + s * Math.PI;
@@ -101,6 +102,7 @@ public class Effects {
     public static void pillar(ServerLevel level, Vec3 base, double height) {
         for (double h = 0; h <= height; h += 0.6) {
             level.sendParticles(ParticleTypes.FLAME, base.x, base.y + h, base.z, 4, 0.25, 0.05, 0.25, 0.02);
+            level.sendParticles(ModParticles.FIRE_PUFF.get(), base.x, base.y + h, base.z, 1, 0.3, 0.05, 0.3, 0.02);
             if (((int) (h / 0.6)) % 2 == 0) {
                 level.sendParticles(FIRE_DUST, base.x, base.y + h, base.z, 2, 0.3, 0.05, 0.3, 0.0);
             }
@@ -121,6 +123,8 @@ public class Effects {
     /** Impacto do Raio de Fogo. */
     public static void impact(ServerLevel level, Vec3 pos, double radius) {
         level.sendParticles(ParticleTypes.EXPLOSION, pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
+        burst(level, pos, ModParticles.FIRE_BIG.get(), (int) (4 + radius * 2), radius * 0.4, 0.08);
+        burst(level, pos, ModParticles.FIRE_PUFF.get(), (int) (10 + radius * 5), radius * 0.5, 0.12);
         burst(level, pos, ParticleTypes.FLAME, (int) (15 + radius * 8), radius * 0.4, 0.15);
         burst(level, pos, FIRE_DUST, (int) (10 + radius * 6), radius * 0.4, 0.1);
         burst(level, pos, ParticleTypes.LAVA, 8, radius * 0.3, 0.0);
@@ -159,6 +163,7 @@ public class Effects {
         burst(level, pos, ParticleTypes.SPLASH, (int) (25 + radius * 12), radius * 0.5, 0.2);
         burst(level, pos, ModParticles.WATER_BLOB.get(), (int) (15 + radius * 8), radius * 0.5, 0.15);
         burst(level, pos, ModParticles.FOAM.get(), 5, radius * 0.4, 0.04);
+        burst(level, pos, ModParticles.WATER_PUFF.get(), (int) (6 + radius * 3), radius * 0.5, 0.1);
         burst(level, pos, WATER_DUST, (int) (15 + radius * 8), radius * 0.5, 0.1);
         burst(level, pos, ParticleTypes.BUBBLE_POP, 10, radius * 0.4, 0.05);
         burst(level, pos, ParticleTypes.CLOUD, 6, radius * 0.3, 0.03);
@@ -230,18 +235,21 @@ public class Effects {
         }
     }
 
-    /** Parede de agua da Onda de Mare: bolhas grandes em tres alturas e espuma na crista, todas avancando. */
+    /** Onda de Mare: a onda sobe ate a crista na frente, com espuma e respingos voando para a frente. */
     public static void waveWall(ServerLevel level, Vec3 origin, Vec3 dir, Vec3 right, double reach, double halfWidth) {
-        double[] heights = {0.5, 1.5, 2.5};
-        for (double d = 1.0; d <= reach; d += 1.6) {
-            for (double w = -halfWidth; w <= halfWidth; w += 1.5) {
+        for (double d = 1.0; d <= reach; d += 1.8) {
+            double crest = 1.2 + 2.6 * (d / reach);   // mais alta na frente
+            for (double w = -halfWidth; w <= halfWidth; w += 1.4) {
+                double edge = 1.0 - 0.45 * Math.pow(Math.abs(w) / Math.max(halfWidth, 1.0), 2); // mais baixa nas pontas
+                double h = crest * edge;
                 Vec3 base = origin.add(dir.scale(d)).add(right.scale(w));
-                for (double h : heights) {
-                    level.sendParticles(ModParticles.WATER_WAVE.get(), base.x, base.y + h, base.z, 0,
-                            dir.x, 0.05, dir.z, 0.35);
+                for (double y = 0.4; y <= h; y += 1.2) {
+                    level.sendParticles(ModParticles.WATER_WAVE.get(), base.x, base.y + y, base.z, 0,
+                            dir.x, 0.04, dir.z, 0.3);
                 }
-                level.sendParticles(ModParticles.FOAM.get(), base.x, base.y + 3.2, base.z, 0,
-                        dir.x, 0.08, dir.z, 0.3);
+                level.sendParticles(ModParticles.FOAM.get(), base.x, base.y + h + 0.2, base.z, 0, dir.x, 0.1, dir.z, 0.35);
+                level.sendParticles(ParticleTypes.SPLASH, base.x + dir.x * 0.5, base.y + h + 0.4, base.z + dir.z * 0.5,
+                        3, 0.3, 0.2, 0.3, 0.1);
             }
         }
     }

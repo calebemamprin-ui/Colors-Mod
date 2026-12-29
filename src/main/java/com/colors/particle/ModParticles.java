@@ -27,4 +27,12 @@ public class ModParticles {
     /** Brilho eletrico em forma de estrela (raios). */
     public static final RegistryObject<SimpleParticleType> SPARK =
             PARTICLES.register("spark", () -> new SimpleParticleType(false));
+    /** Fogo em blocos de pixel (pequeno e grande). */
+    public static final RegistryObject<SimpleParticleType> FIRE_PUFF =
+            PARTICLES.register("fire_puff", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> FIRE_BIG =
+            PARTICLES.register("fire_big", () -> new SimpleParticleType(false));
+    /** Agua/espuma ciano em blocos de pixel. */
+    public static final RegistryObject<SimpleParticleType> WATER_PUFF =
+            PARTICLES.register("water_puff", () -> new SimpleParticleType(false));
 }

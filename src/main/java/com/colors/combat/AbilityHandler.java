@@ -98,6 +98,11 @@ public class AbilityHandler {
     /** Alcance, espessura, explosao de impacto e destruicao crescem com o nivel. */
     private static boolean fireBolt(ServerPlayer player, double mult, int lvl) {
         ServerLevel level = player.serverLevel();
+        if (player.isShiftKeyDown()) {
+            // Variante (SHIFT): 3 bolas de fogo levemente teleguiadas
+            WaterOrbs.launch(player, mult, lvl, true);
+            return true;
+        }
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
 
@@ -193,6 +198,9 @@ public class AbilityHandler {
                 double rr = radius * Math.sqrt(level.random.nextDouble());
                 Vec3 p = center.add(b[0].scale(Math.cos(angle) * rr)).add(b[1].scale(Math.sin(angle) * rr));
                 level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 0, look.x, look.y, look.z, 0.25);
+                if (i % 2 == 0) {
+                    level.sendParticles(ModParticles.FIRE_PUFF.get(), p.x, p.y, p.z, 0, look.x, look.y, look.z, 0.22);
+                }
                 if (i % 3 == 0) {
                     level.sendParticles(Effects.FIRE_DUST, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0.0);
                 }
@@ -327,6 +335,8 @@ public class AbilityHandler {
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
         Effects.burst(level, center, Effects.FIRE_DUST, (int) (30 + radius * 8), radius * 0.5, 0.15);
         Effects.burst(level, center, ParticleTypes.FLAME, (int) (40 + radius * 10), radius * 0.5, 0.2);
+        Effects.burst(level, center, ModParticles.FIRE_BIG.get(), (int) (15 + radius * 4), radius * 0.6, 0.15);
+        Effects.burst(level, center, ModParticles.FIRE_PUFF.get(), (int) (30 + radius * 6), radius * 0.6, 0.2);
         Effects.shockwave(level, center.add(0, 0.3, 0), radius, 36, ParticleTypes.FLAME);
         Effects.shockwave(level, center.add(0, 0.6, 0), radius * 1.4, 44, Effects.FIRE_DUST);
         Effects.ring(level, center.add(0, 0.2, 0), radius, 40, Effects.FIRE_DUST);
@@ -481,6 +491,7 @@ public class AbilityHandler {
         Vec3 c = player.position().add(0, 1.0, 0);
         Effects.sphere(level, c, 1.6, 40, ParticleTypes.BUBBLE);
         Effects.sphere(level, c, 1.7, 30, Effects.WATER_DUST);
+        Effects.burst(level, c, ModParticles.WATER_PUFF.get(), 20, 1.0, 0.04);
         Effects.shockwave(level, player.position().add(0, 0.3, 0), 3.0, 24, ParticleTypes.SPLASH);
         Effects.burst(level, c, ParticleTypes.BUBBLE_POP, 15, 1.0, 0.05);
         sound(level, player.position(), SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 1.0F, 0.8F);
