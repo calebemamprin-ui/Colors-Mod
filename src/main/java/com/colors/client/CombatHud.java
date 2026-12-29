@@ -106,6 +106,24 @@ public class CombatHud {
                 : "XP " + ClientClassData.xp + "/" + LevelManager.xpForNext(ClientClassData.level);
         g.drawString(mc.font, xpText, x0 + barWidth + 8, y + 11, 0xAAAAAA, true);
 
+        // ---- Hotbar normal (vertical, canto inferior esquerdo): o scroll troca o slot ----
+        int hx = 6;
+        int hy = g.guiHeight() - 6 - 9 * 20;
+        int selected = mc.player.getInventory().selected;
+        g.fill(hx - 2, hy - 2, hx + 22, hy + 9 * 20 + 2, 0x88000000);
+        for (int i = 0; i < 9; i++) {
+            int sy = hy + i * 20;
+            g.fill(hx, sy, hx + 20, sy + 20, i == selected ? 0xFF555555 : 0xFF2B2B2B);
+            net.minecraft.world.item.ItemStack stack = mc.player.getInventory().getItem(i);
+            if (!stack.isEmpty()) {
+                g.renderItem(stack, hx + 2, sy + 2);
+                g.renderItemDecorations(mc.font, stack, hx + 2, sy + 2);
+            }
+            if (i == selected) {
+                outline(g, hx, sy, 20, 20, accent);
+            }
+        }
+
         // ---- Nome da habilidade que acabou de ser apertada ----
         int slot = ClientClassData.lastPressedSlot;
         if (slot >= 0 && slot < abilities.size()

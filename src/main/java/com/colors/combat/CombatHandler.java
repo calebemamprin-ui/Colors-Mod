@@ -51,7 +51,7 @@ public class CombatHandler {
         data.setLastPunchTime(now);
         int step = Math.min(data.getComboStep(), MAX_COMBO - 1);
 
-        LivingEntity target = Targeting.melee(player, 4.2, 0.7);
+        LivingEntity target = Targeting.melee(player, 3.4, 0.55);
         if (target == null) {
             data.setComboStep(0); // errou: combo zera
             return;

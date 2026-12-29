@@ -68,6 +68,16 @@ public class PlayerClassData {
     public long getLastTargetTick() { return lastTargetTick; }
     public void setLastTargetTick(long lastTargetTick) { this.lastTargetTick = lastTargetTick; }
 
+    private int shieldHits = 0;
+    private long lastBlockTick = 0;
+    private long weaponLockEnd = 0;
+    public int getShieldHits() { return shieldHits; }
+    public void setShieldHits(int shieldHits) { this.shieldHits = shieldHits; }
+    public long getLastBlockTick() { return lastBlockTick; }
+    public void setLastBlockTick(long lastBlockTick) { this.lastBlockTick = lastBlockTick; }
+    public long getWeaponLockEnd() { return weaponLockEnd; }
+    public void setWeaponLockEnd(long weaponLockEnd) { this.weaponLockEnd = weaponLockEnd; }
+
     private float absorbCharge = 0;
     public float getAbsorbCharge() { return absorbCharge; }
     public void setAbsorbCharge(float absorbCharge) { this.absorbCharge = absorbCharge; }

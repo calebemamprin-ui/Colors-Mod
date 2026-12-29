@@ -2,7 +2,12 @@ package com.colors.item;
 
 import com.colors.ClassManager;
 import com.colors.ColorsMod;
+import com.colors.capability.PlayerClassData;
 import com.colors.combat.Effects;
+import com.colors.combat.WeaponManager;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.event.entity.ItemTossEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,6 +52,35 @@ public class ItemEvents {
         if (!(blocker.getUseItem().getItem() instanceof RedShieldItem) || !(blocker instanceof Player)) {
             return;
         }
+        if (blocker instanceof ServerPlayer) {
+            ServerPlayer sp = (ServerPlayer) blocker;
+            PlayerClassData d = ClassManager.getData(sp);
+            if (d != null) {
+                int lvl = d.getLevel();
+                // Ataque FORTE (dano alto, como o sonic boom do Warden ou o Impacto Trovejante): o escudo quebra
+                if (event.getBlockedDamage() >= 9.0 + lvl * 0.6) {
+                    event.setCanceled(true);
+                    WeaponManager.breakShield(sp, d);
+                    return;
+                }
+                // Limite de bloqueios antes da recarga: 1 + nivel/3 (nivel 1 = 1, nivel 3 = 2, nivel 6 = 3...)
+                long now = sp.level().getGameTime();
+                if (now - d.getLastBlockTick() > 200) {
+                    d.setShieldHits(0);
+                }
+                d.setLastBlockTick(now);
+                d.setShieldHits(d.getShieldHits() + 1);
+                if (d.getShieldHits() >= Math.min(1 + lvl / 3, 12)) {
+                    d.setShieldHits(0);
+                    Item shield = sp.getUseItem().getItem();
+                    sp.getServer().execute(() -> {
+                        sp.getCooldowns().addCooldown(shield, 100);
+                        sp.stopUsingItem();
+                    });
+                    sp.displayClientMessage(net.minecraft.network.chat.Component.literal("Escudo em recarga (5s)"), true);
+                }
+            }
+        }
         if (blocker.level() instanceof ServerLevel level) {
             Vec3 pos = blocker.getEyePosition().add(blocker.getLookAngle().scale(1.0));
             level.sendParticles(Effects.RED_DUST, pos.x, pos.y - 0.3, pos.z, 15, 0.4, 0.5, 0.4, 0.0);
@@ -60,6 +94,21 @@ public class ItemEvents {
                 level.playSound(null, blocker.getX(), blocker.getY(), blocker.getZ(),
                         SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.8F, 1.4F);
             }
+        }
+    }
+
+    // As armas invocadas somem quando o jogador morre (nao caem no chao) e nao podem ser jogadas fora
+    @SubscribeEvent
+    public static void onDrops(LivingDropsEvent event) {
+        if (event.getEntity() instanceof Player) {
+            event.getDrops().removeIf(e -> WeaponManager.isSummonedWeapon(e.getItem()));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onToss(ItemTossEvent event) {
+        if (WeaponManager.isSummonedWeapon(event.getEntity().getItem())) {
+            event.setCanceled(true);
         }
     }
 }

@@ -82,7 +82,6 @@ public class ClassManager {
             applyAttributes(player);
             player.setHealth(player.getMaxHealth());
             EnergyManager.fill(player);
-            giveStarterItems(player);
             player.sendSystemMessage(Component.literal("Voc\u00ea agora \u00e9 ").append(chosen.coloredName()).append("!"));
         }
         sync(player);

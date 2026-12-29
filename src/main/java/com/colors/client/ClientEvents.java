@@ -5,6 +5,7 @@ import com.colors.data.PlayerClass;
 import com.colors.network.CastAbilityPacket;
 import com.colors.network.ModNetwork;
 import com.colors.network.PunchPacket;
+import com.colors.network.SummonWeaponsPacket;
 import com.colors.network.ToggleCombatPacket;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -54,6 +55,12 @@ public class ClientEvents {
             }
         }
 
+        while (ModKeys.SUMMON.consumeClick()) {
+            if (mc.player != null && mc.screen == null && ClientClassData.current != PlayerClass.NONE) {
+                ModNetwork.CHANNEL.sendToServer(new SummonWeaponsPacket());
+            }
+        }
+
         // Tela de escolha de origem
         if (ClientClassData.awaitingChoice && mc.player != null && mc.level != null && mc.screen == null) {
             mc.setScreen(new ClassSelectionScreen());
@@ -79,6 +86,7 @@ public class ClientEvents {
         Minecraft mc = Minecraft.getInstance();
         if (ClientClassData.combatMode && mc.player != null && mc.screen == null) {
             event.setCanceled(true);
+            mc.player.getInventory().swapPaint(event.getScrollDelta()); // scroll troca a hotbar normal
         }
     }
 

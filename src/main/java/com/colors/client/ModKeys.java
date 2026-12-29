@@ -13,9 +13,12 @@ public class ModKeys {
     // Tecla padrao: R (da para mudar em Opcoes > Controles > Colors)
     public static final KeyMapping COMBAT_MODE =
             new KeyMapping("key.colors.combat_mode", GLFW.GLFW_KEY_R, "key.categories.colors");
+    public static final KeyMapping SUMMON =
+            new KeyMapping("key.colors.summon_weapons", GLFW.GLFW_KEY_Z, "key.categories.colors");
 
     @SubscribeEvent
     public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
         event.register(COMBAT_MODE);
+        event.register(SUMMON);
     }
 }

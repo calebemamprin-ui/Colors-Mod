@@ -274,4 +274,9 @@ public class Effects {
         }
         level.sendParticles(ParticleTypes.SWEEP_ATTACK, c.x + look.x * 0.3, c.y, c.z + look.z * 0.3, 1, 0, 0, 0, 0);
     }
+
+    public static ParticleOptions classDust(PlayerClass pc) {
+        return pc == PlayerClass.RED ? RED_DUST : pc == PlayerClass.BLUE ? LIGHTNING_DUST
+                : pc == PlayerClass.GREEN ? WIND_DUST : WHITE_DUST;
+    }
 }
