@@ -27,6 +27,9 @@ public class Effects {
             new Vector3f(1.0F, 0.35F, 0.45F), new Vector3f(1.0F, 0.9F, 0.9F), 1.2F);
 
     public static final ParticleOptions WHITE_DUST = new DustParticleOptions(new Vector3f(1.0F, 1.0F, 1.0F), 1.0F);
+    public static final ParticleOptions BLUE_DUST = new DustParticleOptions(new Vector3f(0.1F, 0.3F, 1.0F), 1.5F);
+    public static final ParticleOptions GREEN_DUST = new DustParticleOptions(new Vector3f(0.1F, 0.9F, 0.2F), 1.5F);
+    public static final ParticleOptions BLACK_DUST = new DustParticleOptions(new Vector3f(0.03F, 0.03F, 0.03F), 1.6F);
 
     // Vento (verde -> branco esverdeado)
     public static final ParticleOptions WIND_DUST = new DustColorTransitionOptions(
@@ -286,5 +289,33 @@ public class Effects {
     public static ParticleOptions classDust(PlayerClass pc) {
         return pc == PlayerClass.RED ? RED_DUST : pc == PlayerClass.BLUE ? LIGHTNING_DUST
                 : pc == PlayerClass.GREEN ? WIND_DUST : WHITE_DUST;
+    }
+
+    /** Raio em zigue-zague feito de duas cores alternadas (ex.: cor da origem + preto). */
+    public static void colorLightning(ServerLevel level, Vec3 from, Vec3 to, double jag, ParticleOptions c1, ParticleOptions c2) {
+        Vec3 diff = to.subtract(from);
+        double len = diff.length();
+        if (len < 0.1) {
+            return;
+        }
+        Vec3 dir = diff.scale(1.0 / len);
+        Vec3[] b = basis(dir);
+        int segs = Math.max(2, (int) (len / 1.5));
+        Vec3 prev = from;
+        for (int i = 1; i <= segs; i++) {
+            Vec3 next = from.add(dir.scale(len * i / segs));
+            if (i < segs) {
+                double a = level.random.nextDouble() * 2 * Math.PI;
+                double r = jag * (0.4 + level.random.nextDouble() * 0.6);
+                next = next.add(b[0].scale(Math.cos(a) * r)).add(b[1].scale(Math.sin(a) * r));
+            }
+            Vec3 d2 = next.subtract(prev);
+            int steps = Math.max(1, (int) (d2.length() / 0.5));
+            for (int s = 0; s <= steps; s++) {
+                Vec3 p = prev.add(d2.scale((double) s / steps));
+                level.sendParticles(s % 2 == 0 ? c1 : c2, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0.0);
+            }
+            prev = next;
+        }
     }
 }

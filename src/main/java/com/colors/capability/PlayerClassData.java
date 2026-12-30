@@ -78,6 +78,10 @@ public class PlayerClassData {
     public long getWeaponLockEnd() { return weaponLockEnd; }
     public void setWeaponLockEnd(long weaponLockEnd) { this.weaponLockEnd = weaponLockEnd; }
 
+    private float zbBonus = 0;   // bonus de chance do Zero Breaker (sobe a cada soco acertado)
+    public float getZbBonus() { return zbBonus; }
+    public void setZbBonus(float zbBonus) { this.zbBonus = zbBonus; }
+
     private float absorbCharge = 0;
     public float getAbsorbCharge() { return absorbCharge; }
     public void setAbsorbCharge(float absorbCharge) { this.absorbCharge = absorbCharge; }

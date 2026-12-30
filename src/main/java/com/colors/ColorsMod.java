@@ -22,6 +22,7 @@ public class ColorsMod {
         ModItems.ITEMS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         ModParticles.PARTICLES.register(modBus);
+        ModEffects.EFFECTS.register(modBus);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

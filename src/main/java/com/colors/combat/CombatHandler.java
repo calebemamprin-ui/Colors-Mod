@@ -48,6 +48,9 @@ public class CombatHandler {
         if (now - data.getLastPunchTime() > COMBO_WINDOW) {
             data.setComboStep(0);
         }
+        if (now - data.getLastPunchTime() > 200) {
+            data.setZbBonus(0);
+        }
         data.setLastPunchTime(now);
         int step = Math.min(data.getComboStep(), MAX_COMBO - 1);
 
@@ -59,13 +62,19 @@ public class CombatHandler {
 
         boolean charged = Absorb.charged(player, data);
         double boost = charged ? Absorb.boost(data) : 1.0;
-        float damage = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE) * DAMAGE_MULT[step] * boost);
+        boolean zb = ZeroBreaker.roll(player, data);
+        float damage = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE) * DAMAGE_MULT[step] * boost * (zb ? 3.0 : 1.0));
         target.invulnerableTime = 0; // permite acertar varios socos seguidos
         boolean hurt = target.hurt(player.damageSources().playerAttack(player), damage);
 
         boolean withSword = player.getMainHandItem().getItem() instanceof RedSwordItem
                 && ClassManager.isImbued(player);
         if (hurt) {
+            if (zb) {
+                ZeroBreaker.trigger(player, target, data);
+            } else {
+                ZeroBreaker.onPunchLanded(data);
+            }
             if (Effects.isSharp(player.getMainHandItem())) {
                 Effects.slash(player.serverLevel(), player, target, step == MAX_COMBO - 1);
             }

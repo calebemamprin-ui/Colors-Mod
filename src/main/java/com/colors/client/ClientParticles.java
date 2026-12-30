@@ -28,6 +28,13 @@ public class ClientParticles {
                 sprites -> new GlowParticle.Provider(sprites, 1.0F, 16, -0.01F, 0.92F));
         event.registerSpriteSet(ModParticles.WATER_PUFF.get(),
                 sprites -> new GlowParticle.Provider(sprites, 0.55F, 22, 0.0F, 0.93F));
+        for (java.util.Map.Entry<String, net.minecraftforge.registries.RegistryObject<net.minecraft.core.particles.SimpleParticleType>> e
+                : ModParticles.ZB.entrySet()) {
+            boolean ring = e.getKey().startsWith("ring");
+            event.registerSpriteSet(e.getValue().get(), sprites -> ring
+                    ? new GlowParticle.Provider(sprites, 1.0F, 14, 0.0F, 0.9F, 4.0F)
+                    : new GlowParticle.Provider(sprites, 0.9F, 30, 0.06F, 0.96F, 0.0F));
+        }
         event.registerSpriteSet(ModParticles.SPARK.get(),
                 sprites -> new GlowParticle.Provider(sprites, 0.3F, 8, 0.0F, 0.9F));
     }

@@ -18,7 +18,7 @@ public class LevelManager {
 
     /** Dureza maxima de bloco que seus ataques conseguem destruir. */
     public static double destructionPower(int level) {
-        return 1.0 + 0.25 * (level - 1);
+        return 1.5 + 0.3 * (level - 1);
     }
 
     /** Multiplicador do dano e da cura das habilidades. */

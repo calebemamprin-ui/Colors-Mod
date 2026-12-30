@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -95,5 +96,32 @@ public class Elements {
             level.playSound(null, center.x, center.y, center.z, SoundEvents.FIRE_EXTINGUISH,
                     SoundSource.BLOCKS, 0.8F, 1.0F);
         }
+    }
+
+    /** Levanta blocos da superficie (so os fracos para o poder informado): eles sobem e caem de volta com a gravidade. */
+    public static int lift(ServerLevel level, ServerPlayer player, Vec3 center, double radius, int max, double power, double up) {
+        int n = 0;
+        for (int tries = 0; tries < max * 6 && n < max; tries++) {
+            double a = level.random.nextDouble() * 2 * Math.PI;
+            double r = level.random.nextDouble() * radius;
+            BlockPos column = BlockPos.containing(center.x + Math.cos(a) * r, center.y, center.z + Math.sin(a) * r);
+            for (int dy = 2; dy >= -3; dy--) {
+                BlockPos pos = column.offset(0, dy, 0);
+                BlockState st = level.getBlockState(pos);
+                if (st.isAir() || !level.getBlockState(pos.above()).isAir()) {
+                    continue;
+                }
+                float res = DestructionHelper.resistance(level, pos, st);
+                if (res >= 0 && res <= power && st.isCollisionShapeFullBlock(level, pos) && level.mayInteract(player, pos)) {
+                    FallingBlockEntity fb = FallingBlockEntity.fall(level, pos, st);
+                    fb.setDeltaMovement((level.random.nextDouble() - 0.5) * 0.4, up * (0.6 + level.random.nextDouble() * 0.6),
+                            (level.random.nextDouble() - 0.5) * 0.4);
+                    fb.hurtMarked = true;
+                    n++;
+                }
+                break;
+            }
+        }
+        return n;
     }
 }

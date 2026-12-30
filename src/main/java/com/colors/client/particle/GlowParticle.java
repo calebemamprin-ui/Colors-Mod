@@ -9,17 +9,19 @@ import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.particles.SimpleParticleType;
 
 /**
- * Particula brilhante generica do mod: sempre iluminada (aparece bem ate de noite),
- * translucida, some devagar e encolhe um pouco. Cada tipo muda so tamanho, duracao, gravidade e atrito.
+ * Particula brilhante generica do mod: sempre iluminada, translucida e some devagar.
+ * growth = 0: encolhe um pouco; growth > 0: cresce ate (0,25 + growth) vezes o tamanho (usado nos aneis).
  */
 public class GlowParticle extends TextureSheetParticle {
+    private final float growth;
 
     protected GlowParticle(ClientLevel level, double x, double y, double z, double xd, double yd, double zd,
-                           SpriteSet sprites, float size, int life, float gravity, float friction) {
+                           SpriteSet sprites, float size, int life, float gravity, float friction, float growth) {
         super(level, x, y, z);
         this.xd = xd;
         this.yd = yd;
         this.zd = zd;
+        this.growth = growth;
         this.quadSize = size * (0.8F + this.random.nextFloat() * 0.4F);
         this.lifetime = life + this.random.nextInt(Math.max(1, life / 3));
         this.gravity = gravity;
@@ -44,7 +46,7 @@ public class GlowParticle extends TextureSheetParticle {
     @Override
     public float getQuadSize(float partialTicks) {
         float t = ((float) this.age + partialTicks) / (float) this.lifetime;
-        return this.quadSize * (1.0F - 0.35F * t);
+        return growth > 0 ? this.quadSize * (0.25F + growth * t) : this.quadSize * (1.0F - 0.35F * t);
     }
 
     @Override
@@ -58,19 +60,25 @@ public class GlowParticle extends TextureSheetParticle {
         private final int life;
         private final float gravity;
         private final float friction;
+        private final float growth;
 
         public Provider(SpriteSet sprites, float size, int life, float gravity, float friction) {
+            this(sprites, size, life, gravity, friction, 0.0F);
+        }
+
+        public Provider(SpriteSet sprites, float size, int life, float gravity, float friction, float growth) {
             this.sprites = sprites;
             this.size = size;
             this.life = life;
             this.gravity = gravity;
             this.friction = friction;
+            this.growth = growth;
         }
 
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z,
                                        double xSpeed, double ySpeed, double zSpeed) {
-            return new GlowParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, sprites, size, life, gravity, friction);
+            return new GlowParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, sprites, size, life, gravity, friction, growth);
         }
     }
 }

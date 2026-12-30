@@ -172,37 +172,60 @@ public class GreenAbilities {
         return true;
     }
 
-    /** Furacao em volta do jogador: lanca inimigos para o alto e quebra blocos fracos. */
+    /** Furacao: um tornado que dura varios segundos, anda para a frente e levanta inimigos e blocos. */
     static boolean hurricane(ServerPlayer player, double mult, int lvl) {
         ServerLevel level = player.serverLevel();
-        Vec3 center = player.position();
-        double radius = Math.min(6.0 + lvl * 0.06, 10.0);
-        double power = LevelManager.destructionPower(lvl) * 0.5;
+        double radius = Math.min(5.0 + lvl * 0.05, 8.0);
+        int duration = Math.min(100 + lvl * 2, 200);
+        double power = LevelManager.destructionPower(lvl) * 0.8;
+        float yaw = player.getYRot() * ((float) Math.PI / 180F);
+        Vec3 dir = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        Vec3[] c = {player.position().add(dir.scale(2.0))};
+        int[] lifted = {0};
+        sound(level, c[0], SoundEvents.ENDER_DRAGON_FLAP, 1.6F, 0.6F);
 
-        DestructionHelper.destroySphere(level, player, center.add(0, 2.5, 0), Math.min(3.0 + lvl * 0.05, 5.0), power);
-
-        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
-                player.getBoundingBox().inflate(radius), e -> e != player && e.isAlive());
-        for (LivingEntity e : targets) {
-            Vec3 out = e.position().subtract(center);
-            if (out.length() > radius) {
-                continue;
+        Scheduler.repeat(level, 0, k -> {
+            if (k >= duration || player.hasDisconnected()) {
+                return false;
             }
-            Vec3 horizontal = new Vec3(out.x, 0, out.z);
-            Vec3 push = horizontal.lengthSqr() > 1.0E-4 ? horizontal.normalize().scale(0.6) : Vec3.ZERO;
-            e.setDeltaMovement(push.x, 1.1, push.z);
-            e.hurtMarked = true;
-            e.hurt(player.damageSources().playerAttack(player), (float) (12.0 * mult));
-        }
+            Vec3 nextC = c[0].add(dir.scale(0.22)); // avanca devagar, parando em paredes
+            BlockPos fp = BlockPos.containing(nextC.x, nextC.y, nextC.z);
+            if (level.getBlockState(fp).getCollisionShape(level, fp).isEmpty()
+                    && level.getBlockState(fp.above()).getCollisionShape(level, fp.above()).isEmpty()) {
+                c[0] = nextC;
+            }
+            Vec3 center = c[0];
 
-        for (int k = 0; k < 6; k++) {
-            Effects.spiral(level, center, 1.5 + k * 0.9, 7.0, 3.0, 36,
-                    k % 2 == 0 ? Effects.WIND_DUST : ParticleTypes.CLOUD, k * 1.0);
-        }
-        Effects.shockwave(level, center.add(0, 0.3, 0), radius, 40, ParticleTypes.CLOUD);
-        Effects.burst(level, center.add(0, 1.0, 0), ParticleTypes.CLOUD, 40, 1.5, 0.15);
-        sound(level, center, SoundEvents.ENDER_DRAGON_FLAP, 1.6F, 0.6F);
-        sound(level, center, SoundEvents.PHANTOM_SWOOP, 1.4F, 0.6F);
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class,
+                    new AABB(center, center).inflate(radius, 8.0, radius), e -> e != player && e.isAlive())) {
+                Vec3 rel = e.position().subtract(center);
+                double horiz = Math.hypot(rel.x, rel.z);
+                if (horiz > radius) {
+                    continue;
+                }
+                Vec3 tangent = horiz > 0.01 ? new Vec3(-rel.z, 0, rel.x).normalize().scale(0.35) : Vec3.ZERO;
+                Vec3 inward = horiz > 0.5 ? new Vec3(-rel.x, 0, -rel.z).normalize().scale(0.12) : Vec3.ZERO;
+                double upward = rel.y < 9.0 ? 0.5 : 0.0;
+                e.setDeltaMovement(tangent.x + inward.x, upward, tangent.z + inward.z);
+                e.hurtMarked = true;
+                if (k % 10 == 0) {
+                    e.hurt(player.damageSources().playerAttack(player), (float) (4.0 * mult));
+                }
+            }
+            if (k % 2 == 0 && lifted[0] < 24) {
+                lifted[0] += Elements.lift(level, player, center, radius, 2, power, 0.9);
+            }
+            if (k % 2 == 0) {
+                for (int j = 0; j < 3; j++) {
+                    Effects.spiral(level, center, 1.2 + j * 1.1, 8.0, 2.5, 14,
+                            j % 2 == 0 ? Effects.WIND_DUST : ParticleTypes.CLOUD, k * 0.5 + j);
+                }
+            }
+            if (k % 8 == 0) {
+                sound(level, center, SoundEvents.ENDER_DRAGON_FLAP, 1.0F, 0.7F);
+            }
+            return true;
+        });
         return true;
     }
 

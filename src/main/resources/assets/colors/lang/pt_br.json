@@ -6,5 +6,6 @@
   "item.colors.blue_gun": "Pistola Azul",
   "item.colors.green_axe": "Machado de Guerra Verde",
   "itemGroup.colors": "Colors",
-  "key.colors.summon_weapons": "Invocar / Guardar Armas"
+  "key.colors.summon_weapons": "Invocar / Guardar Armas",
+  "effect.colors.zero_taker": "Zero Taker"
 }

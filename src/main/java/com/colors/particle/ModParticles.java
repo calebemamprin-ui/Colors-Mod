@@ -35,4 +35,15 @@ public class ModParticles {
     /** Agua/espuma ciano em blocos de pixel. */
     public static final RegistryObject<SimpleParticleType> WATER_PUFF =
             PARTICLES.register("water_puff", () -> new SimpleParticleType(false));
+
+    /** Zero Breaker: estilhacos ("shard") e anel ("ring") em vermelho, azul e verde (com preto). */
+    public static final java.util.Map<String, RegistryObject<SimpleParticleType>> ZB = new java.util.LinkedHashMap<>();
+
+    static {
+        for (String color : new String[]{"red", "blue", "green"}) {
+            for (String kind : new String[]{"shard", "ring"}) {
+                ZB.put(kind + "_" + color, PARTICLES.register("zb_" + kind + "_" + color, () -> new SimpleParticleType(false)));
+            }
+        }
+    }
 }

@@ -62,8 +62,14 @@ public class DestructionHelper {
         }
         BlockState state = level.getBlockState(pos);
         float resistance = resistance(level, pos, state);
-        if (resistance < 0 || resistance > power) {
+        if (resistance < 0) {
             return false;
+        }
+        if (resistance > power) {
+            // Falta nivel: ainda ha uma chance (menor quanto mais duro o bloco); muito duro nao quebra
+            if (resistance > power * 8.0 || level.random.nextDouble() > 0.45 * Math.pow(power / resistance, 0.8)) {
+                return false;
+            }
         }
         removeBlock(level, pos, state, debrisBudget);
         return true;

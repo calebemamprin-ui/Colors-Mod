@@ -65,7 +65,7 @@ public class AbilityHandler {
         double mult = LevelManager.powerMultiplier(lvl);
         boolean success = switch (ability) {
             case FIRE_BOLT -> fireBolt(player, mult, lvl);
-            case FLAME_BURST -> flameBurst(player, mult, lvl);
+            case FLAME_BURST -> ProgressiveAttacks.flameBurst(player, mult, lvl);
             case FLAME_IMBUE -> flameImbue(player, data, now, lvl);
             case HEAL -> heal(player, mult);
             case FLAME_DASH -> flameDash(player, mult, lvl);
@@ -76,7 +76,7 @@ public class AbilityHandler {
             case OVERCHARGE -> overcharge(player, data, now, lvl);
             case TIDAL_WAVE -> tidalWave(player, mult, lvl);
             case THUNDER_IMPACT -> thunderImpact(player, data, now, lvl);
-            case WIND_SLASH -> GreenAbilities.windSlash(player, mult, lvl);
+            case WIND_SLASH -> ProgressiveAttacks.windSlash(player, mult, lvl);
             case WIND_VORTEX -> GreenAbilities.vortex(player, mult, lvl);
             case ABSORB -> GreenAbilities.absorb(player, data, now, lvl);
             case WIND_DASH -> GreenAbilities.windDash(player, mult, lvl);
@@ -532,6 +532,10 @@ public class AbilityHandler {
 
     /** Onda gigante: arrasta inimigos, derruba blocos fracos e cresce com o nivel. */
     private static boolean tidalWave(ServerPlayer player, double mult, int lvl) {
+        WaveBalls.launch(player, mult, lvl); // agora sao bolas de agua gigantes que quicam
+        if (true) {
+            return true;
+        }
         ServerLevel level = player.serverLevel();
         Vec3 dir = flatDirection(player);
         Vec3 right = new Vec3(-dir.z, 0, dir.x);
@@ -588,7 +592,7 @@ public class AbilityHandler {
     }
 
     /** Raio visual (sem dano proprio e sem fogo): o dano e controlado pela habilidade. */
-    private static void strike(ServerLevel level, Vec3 pos) {
+    static void strike(ServerLevel level, Vec3 pos) {
         LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
         if (bolt != null) {
             bolt.moveTo(pos.x, pos.y, pos.z);
