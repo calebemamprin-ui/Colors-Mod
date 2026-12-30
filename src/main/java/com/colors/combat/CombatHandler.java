@@ -63,7 +63,7 @@ public class CombatHandler {
         boolean charged = Absorb.charged(player, data);
         double boost = charged ? Absorb.boost(data) : 1.0;
         boolean zb = ZeroBreaker.roll(player, data);
-        float damage = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE) * DAMAGE_MULT[step] * boost * (zb ? 3.0 : 1.0));
+        float damage = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE) * DAMAGE_MULT[step] * boost * (zb ? 3.0 * ZeroBreaker.powerMultiplier(player) : 1.0));
         target.invulnerableTime = 0; // permite acertar varios socos seguidos
         boolean hurt = target.hurt(player.damageSources().playerAttack(player), damage);
 

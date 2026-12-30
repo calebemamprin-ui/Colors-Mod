@@ -46,6 +46,10 @@ public class AbilityHandler {
         }
         Ability ability = abilities.get(slot);
         long now = player.level().getGameTime();
+        if (ability == Ability.THUNDER_IMPACT && data.getLeapPhase() == 2) {
+            LeapEvents.launch(player, data, now); // segundo toque: lanca
+            return;
+        }
 
         if (data.getLevel() < ability.unlockLevel) {
             message(player, ability.displayName + " desbloqueia no n\u00edvel " + ability.unlockLevel);
@@ -56,7 +60,8 @@ public class AbilityHandler {
             message(player, ability.displayName + " em recarga (" + (int) Math.ceil(remaining / 20.0) + "s)");
             return;
         }
-        if (data.getEnergy() < ability.cost) {
+        int cost = (int) Math.ceil(ability.cost * ZeroBreaker.costMultiplier(player));
+        if (data.getEnergy() < cost) {
             message(player, data.getPlayerClass().energyName() + " insuficiente!");
             return;
         }
@@ -87,7 +92,7 @@ public class AbilityHandler {
             return;
         }
 
-        data.setEnergy(data.getEnergy() - ability.cost);
+        data.setEnergy(data.getEnergy() - cost);
         data.setCooldownEnd(ability.ordinal(), now + ability.cooldown);
         ModNetwork.sendToPlayer(player, new CooldownPacket(ability.ordinal(), ability.cooldown));
         ClassManager.sync(player);
@@ -272,14 +277,14 @@ public class AbilityHandler {
 
     private static boolean flameDash(ServerPlayer player, double mult, int lvl) {
         ServerLevel level = player.serverLevel();
-        Vec3 dir = flatDirection(player);
+        Vec3 dir = player.getLookAngle();
         double power = LevelManager.destructionPower(lvl) * 0.6;
         int[] debris = {DestructionHelper.DEBRIS_BUDGET};
 
         // Quebra blocos fracos no caminho (pes e cabeca)
         for (int i = 1; i <= 4; i++) {
             for (int dy = 0; dy <= 1; dy++) {
-                BlockPos pos = BlockPos.containing(player.getX() + dir.x * i, player.getY() + dy, player.getZ() + dir.z * i);
+                BlockPos pos = BlockPos.containing(player.getX() + dir.x * i, player.getY() + 0.9 + dir.y * i + dy - 1, player.getZ() + dir.z * i);
                 DestructionHelper.tryDestroy(level, pos, player, power, debris);
             }
         }
@@ -298,7 +303,7 @@ public class AbilityHandler {
         Effects.burst(level, from, ParticleTypes.FLAME, 20, 0.4, 0.08);
         Effects.burst(level, from, ParticleTypes.SMOKE, 10, 0.4, 0.04);
 
-        player.setDeltaMovement(dir.x * 1.8, 0.15, dir.z * 1.8);
+        player.setDeltaMovement(dir.x * 1.8, dir.y * 1.8 + 0.1, dir.z * 1.8);
         player.hurtMarked = true;
         player.fallDistance = 0;
         sound(level, player.position(), SoundEvents.FIRECHARGE_USE, 1.0F, 0.8F);
@@ -436,12 +441,12 @@ public class AbilityHandler {
     /** Teleporte em alta velocidade com rastro de raios; o alcance cresce com o nivel. */
     private static boolean lightningDash(ServerPlayer player, double mult, int lvl) {
         ServerLevel level = player.serverLevel();
-        Vec3 dir = flatDirection(player);
+        Vec3 dir = player.getLookAngle();
         double range = Math.min(8.0 + lvl * 0.12, 16.0);
 
         double best = 0;
         for (double d = 0.5; d <= range; d += 0.5) {
-            AABB box = player.getBoundingBox().move(dir.x * d, 0, dir.z * d);
+            AABB box = player.getBoundingBox().move(dir.x * d, dir.y * d, dir.z * d);
             if (!level.noCollision(player, box)) {
                 break;
             }
@@ -469,7 +474,7 @@ public class AbilityHandler {
         Effects.burst(level, to, ParticleTypes.ELECTRIC_SPARK, 25, 0.5, 0.4);
         Effects.ring(level, to.add(0, -0.7, 0), 1.2, 16, Effects.LIGHTNING_DUST);
 
-        player.connection.teleport(player.getX() + dir.x * best, player.getY(), player.getZ() + dir.z * best,
+        player.connection.teleport(player.getX() + dir.x * best, player.getY() + dir.y * best, player.getZ() + dir.z * best,
                 player.getYRot(), player.getXRot());
         player.setDeltaMovement(dir.x * 0.7, 0, dir.z * 0.7);
         player.hurtMarked = true;

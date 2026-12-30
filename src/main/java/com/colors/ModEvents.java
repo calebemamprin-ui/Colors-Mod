@@ -35,6 +35,7 @@ public class ModEvents {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            player.setNoGravity(false); // seguranca: nunca ficar sem gravidade depois de relogar no meio do Impacto Trovejante
             ClassManager.applyAttributes(player);
             EnergyManager.fill(player);
             ClassManager.sync(player);

@@ -145,9 +145,9 @@ public class GreenAbilities {
     /** Impulso para frente que empurra para os lados quem estiver no caminho; sem dano de queda. */
     static boolean windDash(ServerPlayer player, double mult, int lvl) {
         ServerLevel level = player.serverLevel();
-        float yaw = player.getYRot() * ((float) Math.PI / 180F);
-        Vec3 dir = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        Vec3 dir = player.getLookAngle();
         Vec3 side = new Vec3(-dir.z, 0, dir.x);
+        side = side.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : side.normalize();
 
         AABB path = player.getBoundingBox().expandTowards(dir.scale(6.0)).inflate(0.8);
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, path, e -> e != player && e.isAlive());
@@ -164,7 +164,7 @@ public class GreenAbilities {
             level.sendParticles(ParticleTypes.CLOUD, p.x, p.y, p.z, 2, 0.25, 0.25, 0.25, 0.02);
             level.sendParticles(Effects.WIND_DUST, p.x, p.y, p.z, 2, 0.2, 0.2, 0.2, 0.0);
         }
-        player.setDeltaMovement(dir.x * 2.0, 0.35, dir.z * 2.0);
+        player.setDeltaMovement(dir.x * 2.0, dir.y * 2.0 + 0.2, dir.z * 2.0);
         player.hurtMarked = true;
         player.fallDistance = 0;
         player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 80, 0));

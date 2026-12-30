@@ -1,6 +1,7 @@
 package com.colors;
 
 import com.colors.capability.PlayerClassData;
+import com.colors.combat.ZeroBreaker;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Chroma (Colors) e Pulse (Meta Humans). */
@@ -26,7 +27,7 @@ public class EnergyManager {
         }
         int max = maxEnergy(data);
         if (data.getEnergy() < max) {
-            data.setEnergy(Math.min(max, data.getEnergy() + REGEN_PER_STEP));
+            data.setEnergy(Math.min(max, data.getEnergy() + REGEN_PER_STEP * (float) ZeroBreaker.regenMultiplier(player)));
         }
         if ((int) data.getEnergy() != data.getLastSyncedEnergy()) {
             ClassManager.sync(player);

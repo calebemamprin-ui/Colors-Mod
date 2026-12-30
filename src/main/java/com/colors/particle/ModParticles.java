@@ -41,7 +41,7 @@ public class ModParticles {
 
     static {
         for (String color : new String[]{"red", "blue", "green"}) {
-            for (String kind : new String[]{"shard", "ring"}) {
+            for (String kind : new String[]{"shard", "ring", "splat"}) {
                 ZB.put(kind + "_" + color, PARTICLES.register("zb_" + kind + "_" + color, () -> new SimpleParticleType(false)));
             }
         }
