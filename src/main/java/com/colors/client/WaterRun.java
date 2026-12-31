@@ -10,6 +10,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 
@@ -19,12 +20,13 @@ import net.minecraft.world.phys.Vec3;
  * (Em servidor multiplayer, pode ser preciso ligar allow-flight=true no server.properties.)
  */
 public class WaterRun {
-    public static final int MIN_LEVEL = 25;
+    /** Velocidade de movimento (ja contando o sprint) necessaria. Blue chega bem antes do Red. */
+    public static final double MIN_SPEED = 0.19;
 
     public static void tick(Minecraft mc) {
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null || ClientClassData.current == PlayerClass.NONE
-                || ClientClassData.level < MIN_LEVEL || !p.isSprinting() || p.isShiftKeyDown()
+                || p.getAttributeValue(Attributes.MOVEMENT_SPEED) < MIN_SPEED || !p.isSprinting() || p.isShiftKeyDown()
                 || p.isSpectator() || p.getAbilities().flying) {
             return;
         }

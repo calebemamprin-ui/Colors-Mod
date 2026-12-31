@@ -67,7 +67,8 @@ public class ZeroBreaker {
     }
 
     private static String colorOf(PlayerClass pc) {
-        return pc == PlayerClass.BLUE ? "blue" : pc == PlayerClass.GREEN ? "green" : "red";
+        return pc == PlayerClass.BLUE ? "blue" : pc == PlayerClass.GREEN ? "green" : pc == PlayerClass.JET_HUMAN ? "cyan"
+                : pc == PlayerClass.BYN ? "darkblue" : pc == PlayerClass.RIN ? "yellow" : "red";
     }
 
     public static void trigger(ServerPlayer player, LivingEntity target, PlayerClassData d) {
@@ -92,7 +93,7 @@ public class ZeroBreaker {
         ParticleOptions shard = ModParticles.ZB.get("shard_" + c).get();
         ParticleOptions ring = ModParticles.ZB.get("ring_" + c).get();
         ParticleOptions splat = ModParticles.ZB.get("splat_" + c).get();
-        ParticleOptions color = c.equals("blue") ? Effects.BLUE_DUST : c.equals("green") ? Effects.GREEN_DUST : Effects.RED_DUST;
+        ParticleOptions color = Effects.dustForColor(c);
 
         // destruicao: esfera no alvo + tunel na frente (paredes entre voce e o inimigo caem)
         double breakPower = LevelManager.destructionPower(d.getLevel()) * 3.0 + 3.0;
@@ -130,7 +131,7 @@ public class ZeroBreaker {
         level.playSound(null, base.x, base.y, base.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.5F, 0.7F);
         level.playSound(null, base.x, base.y, base.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.2F, 0.8F);
         player.displayClientMessage(Component.literal("ZERO BREAKER!  (Zero State " + newLevel + ")").withStyle(ChatFormatting.BOLD,
-                c.equals("blue") ? ChatFormatting.BLUE : c.equals("green") ? ChatFormatting.GREEN : ChatFormatting.RED), true);
+                Effects.formatForColor(c)), true);
 
         // knockback gigante (1 tick depois, para o combo nao reduzir)
         float yaw = player.getYRot() * ((float) Math.PI / 180F);

@@ -21,7 +21,7 @@ public enum PlayerClass {
     GREEN(Category.COLOR, "Green", ChatFormatting.GREEN, 20, 5, 2, 0.2, 3, 0.25),
 
     JET_HUMAN(Category.META_HUMAN, "Jet Human", ChatFormatting.AQUA, 10, 8, 3, 0.3, 5, 0.12),
-    BYN(Category.META_HUMAN, "Byn", ChatFormatting.DARK_GRAY, 6, 2, 0, 0.0, 6, 0.30),
+    BYN(Category.META_HUMAN, "Byn", ChatFormatting.DARK_BLUE, 6, 2, 0, 0.0, 6, 0.30),
     RIN(Category.META_HUMAN, "Rin", ChatFormatting.YELLOW, 8, 4, 1, 0.1, 3, 0.20);
 
     public enum Category { NONE, HUMAN, COLOR, META_HUMAN }

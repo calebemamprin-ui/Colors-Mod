@@ -86,6 +86,12 @@ public class AbilityHandler {
             case ABSORB -> GreenAbilities.absorb(player, data, now, lvl);
             case WIND_DASH -> GreenAbilities.windDash(player, mult, lvl);
             case HURRICANE -> GreenAbilities.hurricane(player, mult, lvl);
+            case JET_LASER -> JetAbilities.laser(player, data, now, mult, lvl);
+            case JET_ORBS -> JetAbilities.orbs(player, mult, lvl);
+            case JET_KICK -> JetAbilities.kick(player, mult, lvl);
+            case JET_BARRIER -> JetAbilities.barrier(player, lvl);
+            case JET_MISSILES -> JetAbilities.missiles(player, mult, lvl);
+            case JET_CANNON -> JetAbilities.cannon(player, mult, lvl);
             default -> false;
         };
         if (!success) {

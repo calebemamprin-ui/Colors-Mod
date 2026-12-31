@@ -1,6 +1,7 @@
 package com.colors.combat;
 
 import com.colors.ClassManager;
+import net.minecraft.ChatFormatting;
 import com.colors.data.PlayerClass;
 import com.colors.particle.ModParticles;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,6 +30,9 @@ public class Effects {
     public static final ParticleOptions WHITE_DUST = new DustParticleOptions(new Vector3f(1.0F, 1.0F, 1.0F), 1.0F);
     public static final ParticleOptions BLUE_DUST = new DustParticleOptions(new Vector3f(0.1F, 0.3F, 1.0F), 1.5F);
     public static final ParticleOptions GREEN_DUST = new DustParticleOptions(new Vector3f(0.1F, 0.9F, 0.2F), 1.5F);
+    public static final ParticleOptions CYAN_DUST = new DustParticleOptions(new Vector3f(0.1F, 0.9F, 1.0F), 1.4F);
+    public static final ParticleOptions DARKBLUE_DUST = new DustParticleOptions(new Vector3f(0.08F, 0.12F, 0.7F), 1.5F);
+    public static final ParticleOptions YELLOW_DUST = new DustParticleOptions(new Vector3f(1.0F, 0.85F, 0.15F), 1.4F);
     public static final ParticleOptions BLACK_DUST = new DustParticleOptions(new Vector3f(0.03F, 0.03F, 0.03F), 1.6F);
 
     // Vento (verde -> branco esverdeado)
@@ -288,7 +292,8 @@ public class Effects {
 
     public static ParticleOptions classDust(PlayerClass pc) {
         return pc == PlayerClass.RED ? RED_DUST : pc == PlayerClass.BLUE ? LIGHTNING_DUST
-                : pc == PlayerClass.GREEN ? WIND_DUST : WHITE_DUST;
+                : pc == PlayerClass.GREEN ? WIND_DUST : pc == PlayerClass.JET_HUMAN ? CYAN_DUST
+                : pc == PlayerClass.BYN ? DARKBLUE_DUST : pc == PlayerClass.RIN ? YELLOW_DUST : WHITE_DUST;
     }
 
     /** Raio em zigue-zague feito de duas cores alternadas (ex.: cor da origem + preto). */
@@ -316,6 +321,28 @@ public class Effects {
                 level.sendParticles(s % 2 == 0 ? c1 : c2, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0.0);
             }
             prev = next;
+        }
+    }
+
+    public static ParticleOptions dustForColor(String c) {
+        switch (c) {
+            case "blue": return BLUE_DUST;
+            case "green": return GREEN_DUST;
+            case "cyan": return CYAN_DUST;
+            case "darkblue": return DARKBLUE_DUST;
+            case "yellow": return YELLOW_DUST;
+            default: return RED_DUST;
+        }
+    }
+
+    public static ChatFormatting formatForColor(String c) {
+        switch (c) {
+            case "blue": return ChatFormatting.BLUE;
+            case "green": return ChatFormatting.GREEN;
+            case "cyan": return ChatFormatting.AQUA;
+            case "darkblue": return ChatFormatting.DARK_BLUE;
+            case "yellow": return ChatFormatting.YELLOW;
+            default: return ChatFormatting.RED;
         }
     }
 }

@@ -31,5 +31,6 @@ public class MobilityTick {
             food.setExhaustion(prev + (now - prev) * HUNGER_FACTOR);
         }
         data.setLastExhaustion(food.getExhaustionLevel());
+        JetAbilities.tickChannel(player, data);
     }
 }

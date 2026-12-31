@@ -4,6 +4,7 @@ import com.colors.ColorsMod;
 import com.colors.data.PlayerClass;
 import com.colors.network.CastAbilityPacket;
 import com.colors.network.ModNetwork;
+import com.colors.network.HoldAbilityPacket;
 import com.colors.network.PunchPacket;
 import com.colors.network.SummonWeaponsPacket;
 import com.colors.network.ToggleCombatPacket;
@@ -31,6 +32,9 @@ public class ClientEvents {
             if (ClientClassData.combatMode && mc.player != null) {
                 KeyMapping[] keys = mc.options.keyHotbarSlots;
                 for (int i = 0; i < keys.length; i++) {
+                    if (i == 0 && keys[0].isDown() && mc.screen == null && ClientClassData.current == PlayerClass.JET_HUMAN) {
+                        ModNetwork.CHANNEL.sendToServer(new HoldAbilityPacket(0)); // segurar o laser
+                    }
                     while (keys[i].consumeClick()) {
                         if (mc.screen == null) {
                             ClientClassData.lastPressedSlot = i;

@@ -78,6 +78,16 @@ public class PlayerClassData {
     public long getWeaponLockEnd() { return weaponLockEnd; }
     public void setWeaponLockEnd(long weaponLockEnd) { this.weaponLockEnd = weaponLockEnd; }
 
+    private int holdSlot = -1;      // habilidade segurada (laser do Jet Human)
+    private long holdTick = 0;
+    private long laserStart = 0;
+    public int getHoldSlot() { return holdSlot; }
+    public void setHoldSlot(int holdSlot) { this.holdSlot = holdSlot; }
+    public long getHoldTick() { return holdTick; }
+    public void setHoldTick(long holdTick) { this.holdTick = holdTick; }
+    public long getLaserStart() { return laserStart; }
+    public void setLaserStart(long laserStart) { this.laserStart = laserStart; }
+
     private float lastExhaustion = 0;
     public float getLastExhaustion() { return lastExhaustion; }
     public void setLastExhaustion(float lastExhaustion) { this.lastExhaustion = lastExhaustion; }

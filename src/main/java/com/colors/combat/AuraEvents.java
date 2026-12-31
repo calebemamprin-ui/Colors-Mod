@@ -64,6 +64,7 @@ public class AuraEvents {
 
         // Sobrecarga do Blue: faiscas e pequenos raios em volta do corpo
         if (now < data.getOverchargeEnd()) {
+            TimeSlow.apply(level, player, data.getLevel());
             Vec3 c = player.position().add(0, 1.0, 0);
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 4, 0.45, 0.8, 0.45, 0.0);
             if (level.random.nextInt(6) == 0) {

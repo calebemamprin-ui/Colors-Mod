@@ -52,7 +52,21 @@ public enum Ability {
     WIND_DASH(PlayerClass.GREEN, "Impulso do Vento", "wind_dash", 5, 25, 100,
             "Avanca num impulso de vento, afastando quem estiver no caminho."),
     HURRICANE(PlayerClass.GREEN, "Furac\u00e3o", "hurricane", 8, 60, 450,
-            "Furacao em volta de voce: joga os inimigos para o alto e quebra blocos fracos.");
+            "Furacao em volta de voce: joga os inimigos para o alto e quebra blocos fracos."),
+
+    // ---- JET HUMAN (cyborg: energia e maquinas) ----
+    JET_LASER(PlayerClass.JET_HUMAN, "Laser Concentrado", "jet_laser", 1, 12, 25,
+            "Laser que atravessa inimigos. Segure a tecla para um feixe continuo (gasta Pulse)."),
+    JET_ORBS(PlayerClass.JET_HUMAN, "Esferas de Energia", "jet_orbs", 1, 18, 50,
+            "Esferas de energia teleguiadas que perseguem os inimigos."),
+    JET_KICK(PlayerClass.JET_HUMAN, "Chute Propulsor", "jet_kick", 3, 25, 100,
+            "Dash com propulsores na direcao da mira: se acertar, o chute explode."),
+    JET_BARRIER(PlayerClass.JET_HUMAN, "Barreira de Energia", "jet_barrier", 5, 30, 300,
+            "Barreira que reduz bastante o dano recebido."),
+    JET_MISSILES(PlayerClass.JET_HUMAN, "M\u00edsseis Teleguiados", "jet_missiles", 8, 45, 250,
+            "Salva de misseis que sobe e cai sobre os inimigos."),
+    JET_CANNON(PlayerClass.JET_HUMAN, "Canh\u00e3o de Pulso", "jet_cannon", 12, 70, 600,
+            "Carrega e dispara um feixe gigante que destroi tudo no caminho.");
 
     public final PlayerClass owner;
     public final String displayName;

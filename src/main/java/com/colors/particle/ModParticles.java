@@ -40,7 +40,7 @@ public class ModParticles {
     public static final java.util.Map<String, RegistryObject<SimpleParticleType>> ZB = new java.util.LinkedHashMap<>();
 
     static {
-        for (String color : new String[]{"red", "blue", "green"}) {
+        for (String color : new String[]{"red", "blue", "green", "cyan", "darkblue", "yellow"}) {
             for (String kind : new String[]{"shard", "ring", "splat"}) {
                 ZB.put(kind + "_" + color, PARTICLES.register("zb_" + kind + "_" + color, () -> new SimpleParticleType(false)));
             }

@@ -61,7 +61,7 @@ public class WeaponManager {
         }
 
         if (pc != PlayerClass.RED && pc != PlayerClass.BLUE && pc != PlayerClass.GREEN) {
-            player.displayClientMessage(Component.literal("Sua origem ainda n\u00e3o tem armas."), true);
+            player.displayClientMessage(Component.literal("Meta Humanos n\u00e3o usam armas."), true);
             return;
         }
         long now = level.getGameTime();

@@ -77,7 +77,7 @@ public class WaterOrbs {
     }
 
     /** Alvo "automatico": criatura viva, que nao seja o dono nem um pet domesticado. Jogadores valem. */
-    private static boolean isValidTarget(LivingEntity e, ServerPlayer owner) {
+    static boolean isValidTarget(LivingEntity e, ServerPlayer owner) {
         if (e == owner || !e.isAlive() || e.isSpectator() || !e.attackable()) {
             return false;
         }
@@ -85,7 +85,7 @@ public class WaterOrbs {
     }
 
     /** Ultima criatura que o dono atacou (recentemente e ao alcance), ou null. */
-    private static LivingEntity priorityTarget(ServerLevel level, ServerPlayer owner, double maxDist) {
+    static LivingEntity priorityTarget(ServerLevel level, ServerPlayer owner, double maxDist) {
         PlayerClassData data = ClassManager.getData(owner);
         if (data == null || data.getLastTarget() == null
                 || level.getGameTime() - data.getLastTargetTick() > RECENT_TICKS) {
