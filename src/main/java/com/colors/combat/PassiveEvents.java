@@ -26,6 +26,10 @@ public class PassiveEvents {
         }
         ServerPlayer player = (ServerPlayer) event.getEntity();
         PlayerClassData data = ClassManager.getData(player);
+        if (data != null && data.getPlayerClass() == PlayerClass.JET_HUMAN) {
+            // Jet Human: levar dano consome um pouco de Pulse
+            data.setEnergy(Math.max(0.0F, data.getEnergy() - event.getAmount() * 0.8F));
+        }
         if (data == null || player.level().getGameTime() >= data.getAbsorbEnd()) {
             return;
         }

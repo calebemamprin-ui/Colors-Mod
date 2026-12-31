@@ -62,11 +62,11 @@ public enum Ability {
     JET_KICK(PlayerClass.JET_HUMAN, "Chute Propulsor", "jet_kick", 3, 25, 100,
             "Dash com propulsores na direcao da mira: se acertar, o chute explode."),
     JET_BARRIER(PlayerClass.JET_HUMAN, "Barreira de Energia", "jet_barrier", 5, 30, 300,
-            "Barreira que reduz bastante o dano recebido."),
+            "Barreira que reduz bastante o dano e rebate projeteis em todas as direcoes."),
     JET_MISSILES(PlayerClass.JET_HUMAN, "M\u00edsseis Teleguiados", "jet_missiles", 8, 45, 250,
             "Salva de misseis que sobe e cai sobre os inimigos."),
     JET_CANNON(PlayerClass.JET_HUMAN, "Canh\u00e3o de Pulso", "jet_cannon", 12, 70, 600,
-            "Carrega e dispara um feixe gigante que destroi tudo no caminho.");
+            "Carrega e lanca uma esfera gigante que arrasta quem tocar ate explodir.");
 
     public final PlayerClass owner;
     public final String displayName;

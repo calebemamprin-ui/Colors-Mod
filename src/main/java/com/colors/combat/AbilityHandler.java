@@ -60,7 +60,8 @@ public class AbilityHandler {
             message(player, ability.displayName + " em recarga (" + (int) Math.ceil(remaining / 20.0) + "s)");
             return;
         }
-        int cost = (int) Math.ceil(ability.cost * ZeroBreaker.costMultiplier(player));
+        double jetFactor = data.getPlayerClass() == com.colors.data.PlayerClass.JET_HUMAN ? 0.1 : 1.0; // tecnologia, nao Pulse
+        int cost = Math.max(1, (int) Math.ceil(ability.cost * ZeroBreaker.costMultiplier(player) * jetFactor));
         if (data.getEnergy() < cost) {
             message(player, data.getPlayerClass().energyName() + " insuficiente!");
             return;
