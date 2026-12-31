@@ -25,6 +25,7 @@ public class ClassManager {
     private static final UUID KNOCKBACK_ID = UUID.fromString("5b1c0a10-6f0e-4c1a-9d11-0000c0100004");
     private static final UUID DAMAGE_ID = UUID.fromString("5b1c0a10-6f0e-4c1a-9d11-0000c0100005");
     private static final UUID SPEED_ID = UUID.fromString("5b1c0a10-6f0e-4c1a-9d11-0000c0100006");
+    private static final UUID LEVEL_SPEED_ID = UUID.fromString("5b1c0a10-6f0e-4c1a-9d11-0000c0100007");
 
     public static PlayerClassData getData(Player player) {
         return player.getCapability(ModCapabilities.PLAYER_CLASS).orElse(null);
@@ -140,6 +141,10 @@ public class ClassManager {
         apply(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_ID, "Colors knockback", c.knockbackResistance, AttributeModifier.Operation.ADDITION);
         apply(player, Attributes.ATTACK_DAMAGE, DAMAGE_ID, "Colors dano", c.damage, AttributeModifier.Operation.ADDITION);
         apply(player, Attributes.MOVEMENT_SPEED, SPEED_ID, "Colors velocidade", c.speed, AttributeModifier.Operation.MULTIPLY_BASE);
+        // Velocidade extra por nivel: +1,2% por nivel (maximo +60%)
+        PlayerClassData levelData = getData(player);
+        double levelSpeed = (levelData == null || c == PlayerClass.NONE) ? 0 : Math.min(0.6, levelData.getLevel() * 0.012);
+        apply(player, Attributes.MOVEMENT_SPEED, LEVEL_SPEED_ID, "Colors velocidade nivel", levelSpeed, AttributeModifier.Operation.MULTIPLY_BASE);
 
         if (player.getHealth() > player.getMaxHealth()) {
             player.setHealth(player.getMaxHealth());

@@ -57,10 +57,12 @@ public class LevelManager {
         }
         data.setLevel(Math.max(1, Math.min(MAX_LEVEL, level)));
         data.setXp(0);
+        ClassManager.applyAttributes(player);
         ClassManager.sync(player);
     }
 
     private static void announceLevelUp(ServerPlayer player, PlayerClassData data, int oldLevel) {
+        ClassManager.applyAttributes(player);
         player.sendSystemMessage(Component.literal("Voc\u00ea subiu para o n\u00edvel " + data.getLevel() + "!"));
         for (Ability ability : Ability.forClass(data.getPlayerClass())) {
             if (ability.unlockLevel > oldLevel && ability.unlockLevel <= data.getLevel()) {

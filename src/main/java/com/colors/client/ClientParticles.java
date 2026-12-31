@@ -32,10 +32,10 @@ public class ClientParticles {
                 : ModParticles.ZB.entrySet()) {
             String key = e.getKey();
             event.registerSpriteSet(e.getValue().get(), sprites -> key.startsWith("ring")
-                    ? new GlowParticle.Provider(sprites, 1.0F, 14, 0.0F, 0.9F, 4.0F)
+                    ? new GlowParticle.Provider(sprites, 1.0F, 14, 0.0F, 0.9F, 4.0F, true)
                     : key.startsWith("splat")
-                    ? new GlowParticle.Provider(sprites, 1.6F, 16, 0.0F, 1.0F, 0.0F)
-                    : new GlowParticle.Provider(sprites, 0.9F, 30, 0.06F, 0.96F, 0.0F));
+                    ? new GlowParticle.Provider(sprites, 1.6F, 16, 0.0F, 1.0F, 0.0F, true)
+                    : new GlowParticle.Provider(sprites, 0.9F, 30, 0.06F, 0.96F, 0.0F, true));
         }
         event.registerSpriteSet(ModParticles.SPARK.get(),
                 sprites -> new GlowParticle.Provider(sprites, 0.3F, 8, 0.0F, 0.9F));

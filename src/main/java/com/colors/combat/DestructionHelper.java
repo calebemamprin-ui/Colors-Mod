@@ -135,6 +135,17 @@ public class DestructionHelper {
                 }
             }
         }
+        if (count >= 8) { // destruicao media: nuvem de fumaca e poeira; grande: fumaca que sobe
+            int n = Math.min(60, 8 + count / 4);
+            level.sendParticles(ParticleTypes.LARGE_SMOKE, center.x, center.y + 0.3, center.z, n,
+                    radius * 0.5, radius * 0.4, radius * 0.5, 0.03);
+            level.sendParticles(ParticleTypes.CLOUD, center.x, center.y + 0.3, center.z, n / 2,
+                    radius * 0.6, radius * 0.4, radius * 0.6, 0.05);
+            if (count >= 40) {
+                level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, center.x, center.y + 0.5, center.z, 6,
+                        radius * 0.4, 0.2, radius * 0.4, 0.02);
+            }
+        }
         return count;
     }
 }

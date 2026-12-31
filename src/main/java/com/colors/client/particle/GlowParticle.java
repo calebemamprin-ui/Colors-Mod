@@ -14,9 +14,10 @@ import net.minecraft.core.particles.SimpleParticleType;
  */
 public class GlowParticle extends TextureSheetParticle {
     private final float growth;
+    private final float spin;
 
     protected GlowParticle(ClientLevel level, double x, double y, double z, double xd, double yd, double zd,
-                           SpriteSet sprites, float size, int life, float gravity, float friction, float growth) {
+                           SpriteSet sprites, float size, int life, float gravity, float friction, float growth, boolean randomRoll) {
         super(level, x, y, z);
         this.xd = xd;
         this.yd = yd;
@@ -29,6 +30,13 @@ public class GlowParticle extends TextureSheetParticle {
         this.hasPhysics = false;
         this.alpha = 0.95F;
         this.pickSprite(sprites);
+        if (randomRoll) {
+            // rotacao inicial aleatoria; os estilhacos que caem tambem giram
+            this.roll = this.oRoll = this.random.nextFloat() * (float) (2 * Math.PI);
+            this.spin = gravity > 0 ? (this.random.nextFloat() - 0.5F) * 0.3F : 0.0F;
+        } else {
+            this.spin = 0.0F;
+        }
     }
 
     @Override
@@ -39,6 +47,8 @@ public class GlowParticle extends TextureSheetParticle {
     @Override
     public void tick() {
         super.tick();
+        this.oRoll = this.roll;
+        this.roll += this.spin;
         float t = (float) this.age / (float) this.lifetime;
         this.alpha = Math.max(0.0F, 0.95F * (1.0F - t * t));
     }
@@ -61,6 +71,7 @@ public class GlowParticle extends TextureSheetParticle {
         private final float gravity;
         private final float friction;
         private final float growth;
+    private final float spin;
 
         public Provider(SpriteSet sprites, float size, int life, float gravity, float friction) {
             this(sprites, size, life, gravity, friction, 0.0F);
@@ -78,7 +89,7 @@ public class GlowParticle extends TextureSheetParticle {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z,
                                        double xSpeed, double ySpeed, double zSpeed) {
-            return new GlowParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, sprites, size, life, gravity, friction, growth);
+            return new GlowParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, sprites, size, life, gravity, friction, growth, randomRoll);
         }
     }
 }

@@ -46,6 +46,7 @@ public class ClientEvents {
         // Relogio do jogo usado pelas recargas das habilidades
         if (mc.level != null) {
             ClientClassData.clientTick = mc.level.getGameTime();
+            WaterRun.tick(mc);
         }
 
         // Tecla do modo combate
@@ -97,9 +98,20 @@ public class ClientEvents {
         if (mc.player == null || event.getEntity() != mc.player || ClientClassData.current == PlayerClass.NONE) {
             return;
         }
-        double bonus = Math.min(0.04 + ClientClassData.level * 0.002, 0.14);
         Vec3 m = mc.player.getDeltaMovement();
-        mc.player.setDeltaMovement(m.x, m.y + bonus, m.z);
+        if (ClientClassData.level >= 10) {
+            // Pulos em sequencia: o 1o chega a 2 blocos, do 2o em diante a 3 blocos. Ficar um tempo sem pular zera a contagem.
+            if (ClientClassData.clientTick - ClientClassData.lastJumpTick > 20) {
+                ClientClassData.jumpStreak = 0;
+            }
+            ClientClassData.jumpStreak++;
+            ClientClassData.lastJumpTick = ClientClassData.clientTick;
+            double v = ClientClassData.jumpStreak == 1 ? 0.568 : 0.703;
+            mc.player.setDeltaMovement(m.x, Math.max(m.y, v), m.z);
+        } else {
+            double bonus = Math.min(0.04 + ClientClassData.level * 0.002, 0.14);
+            mc.player.setDeltaMovement(m.x, m.y + bonus, m.z);
+        }
     }
 
     @SubscribeEvent

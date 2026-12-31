@@ -18,6 +18,8 @@ public class ClientClassData {
      * As recargas usam ticks do jogo, assim ficam iguais ao servidor mesmo com lag ou jogo pausado.
      */
     public static long clientTick = 0;
+    public static int jumpStreak = 0;       // pulos seguidos (nivel 10+)
+    public static long lastJumpTick = 0;
     private static final long[] cooldownEndTick = new long[Ability.values().length];
 
     // Ultimo slot apertado (para mostrar o nome da habilidade por uns segundos)
