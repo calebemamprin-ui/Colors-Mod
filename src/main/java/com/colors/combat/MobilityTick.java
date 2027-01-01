@@ -21,6 +21,9 @@ public class MobilityTick {
         }
         ServerPlayer player = (ServerPlayer) event.player;
         PlayerClassData data = ClassManager.getData(player);
+        if (data != null) {
+            JetAbilities.updateFlight(player, data);
+        }
         if (data == null || !data.getPlayerClass().hasEnergy()) {
             return;
         }

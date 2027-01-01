@@ -154,11 +154,12 @@ public class EnergyShots {
             s.pos = next;
             level.sendParticles(Effects.CYAN_DUST, s.pos.x, s.pos.y, s.pos.z, 2, 0.08, 0.08, 0.08, 0.0);
             level.sendParticles(ParticleTypes.END_ROD, s.pos.x, s.pos.y, s.pos.z, 1, 0.05, 0.05, 0.05, 0.0);
+            level.sendParticles(ModParticles.BLUE_FIRE.get(), s.pos.x, s.pos.y, s.pos.z, 1, 0.08, 0.08, 0.08, 0.01);
             if (s.age % 2 == 0) {
                 level.sendParticles(ModParticles.SPARK.get(), s.pos.x, s.pos.y, s.pos.z, 1, 0.1, 0.1, 0.1, 0.0);
             }
             if (s.missile) {
-                level.sendParticles(ParticleTypes.CLOUD, s.pos.x, s.pos.y, s.pos.z, 1, 0.05, 0.05, 0.05, 0.01);
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, s.pos.x, s.pos.y, s.pos.z, 2, 0.05, 0.05, 0.05, 0.01);
             }
         }
     }
@@ -176,6 +177,8 @@ public class EnergyShots {
         level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0, 0, 0, 0);
         Effects.burst(level, at, Effects.CYAN_DUST, (int) (20 + s.splash * 8), s.splash * 0.5, 0.1);
         Effects.burst(level, at, ParticleTypes.END_ROD, 12, s.splash * 0.4, 0.15);
+        Effects.burst(level, at, ModParticles.BLUE_FIRE_BIG.get(), (int) (4 + s.splash * 2), s.splash * 0.4, 0.08);
+        Effects.burst(level, at, ParticleTypes.SOUL_FIRE_FLAME, (int) (10 + s.splash * 4), s.splash * 0.5, 0.15);
         Effects.burst(level, at, ParticleTypes.ELECTRIC_SPARK, 15, s.splash * 0.4, 0.2);
         Effects.burst(level, at, ModParticles.SPARK.get(), 5, s.splash * 0.4, 0.0);
         Effects.shockwave(level, at.add(0, 0.2, 0), s.splash, 20, Effects.CYAN_DUST);

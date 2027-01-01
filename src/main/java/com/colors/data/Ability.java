@@ -66,7 +66,21 @@ public enum Ability {
     JET_MISSILES(PlayerClass.JET_HUMAN, "M\u00edsseis Teleguiados", "jet_missiles", 8, 45, 250,
             "Salva de misseis que sobe e cai sobre os inimigos."),
     JET_CANNON(PlayerClass.JET_HUMAN, "Canh\u00e3o de Pulso", "jet_cannon", 12, 70, 600,
-            "Carrega e lanca uma esfera gigante que arrasta quem tocar ate explodir.");
+            "Carrega e lanca uma esfera gigante que arrasta quem tocar ate explodir."),
+
+    // ---- BYN (corrupcao: pixels pretos; sem buffs nem defesa) ----
+    BYN_BALL(PlayerClass.BYN, "Esfera Corrompida", "byn_ball", 1, 15, 40,
+            "Lanca uma bola de pixels corrompidos: dano, atordoa e cega por ate 2s."),
+    BYN_BEAM(PlayerClass.BYN, "Raio de Glitch", "byn_beam", 1, 12, 30,
+            "Feixe de pixels instantaneo que corrompe o alvo por 1s."),
+    BYN_GLITCH(PlayerClass.BYN, "Salto Glitch", "byn_glitch", 3, 20, 80,
+            "Teleporta na direcao da mira deixando um rastro de pixels que corrompe quem estiver no caminho."),
+    BYN_RAIN(PlayerClass.BYN, "Chuva de Pixels", "byn_rain", 5, 35, 200,
+            "Uma chuva de pixels corrompidos cai na area mirada."),
+    BYN_VORTEX(PlayerClass.BYN, "V\u00f3rtice Corrompido", "byn_vortex", 8, 50, 300,
+            "Suga os inimigos para um vortice que colapsa e os corrompe."),
+    BYN_COLLAPSE(PlayerClass.BYN, "Colapso Corrompido", "byn_collapse", 12, 70, 600,
+            "Onda de corrupcao em volta de voce: dano, atordoamento e terreno corrompido.");
 
     public final PlayerClass owner;
     public final String displayName;

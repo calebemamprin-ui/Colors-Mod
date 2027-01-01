@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
@@ -93,6 +94,9 @@ public class JetAbilities {
                     Vec3 p = start.add(step.scale(i));
                     level.sendParticles(Effects.CYAN_DUST, p.x, p.y, p.z, full ? 2 : 1, 0.04, 0.04, 0.04, 0.0);
                     level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
+                    if (i % 2 == 0) {
+                        level.sendParticles(ModParticles.BLUE_FIRE.get(), p.x, p.y, p.z, 1, 0.06, 0.06, 0.06, 0.0);
+                    }
                     if (i % 4 == 0) {
                         level.sendParticles(ModParticles.SPARK.get(), p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0.0);
                     }
@@ -140,12 +144,23 @@ public class JetAbilities {
             Vec3 back = c.subtract(look.scale(0.8));
             level.sendParticles(Effects.CYAN_DUST, back.x, back.y - 0.5, back.z, 4, 0.2, 0.3, 0.2, 0.0);
             level.sendParticles(ParticleTypes.END_ROD, back.x, back.y - 0.8, back.z, 0, -look.x, -look.y, -look.z, 0.3);
+            level.sendParticles(ModParticles.BLUE_FIRE_BIG.get(), back.x, back.y - 0.6, back.z, 0, -look.x, -look.y, -look.z, 0.25);
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, back.x, back.y - 0.6, back.z, 0, -look.x, -look.y, -look.z, 0.4);
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, back.x, back.y - 0.5, back.z, 3, 0.2, 0.2, 0.2, 0.05);
             DestructionHelper.tryDestroy(level, BlockPos.containing(c.add(look.scale(1.5))), player, power);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(1.0),
                     e -> e != player && e.isAlive())) {
                 // o chute acertou
-                e.hurt(player.damageSources().playerAttack(player), (float) (10.0 * mult));
+                PlayerClassData kd = ClassManager.getData(player);
+                boolean zb = kd != null && ZeroBreaker.roll(player, kd);
+                e.hurt(player.damageSources().playerAttack(player), (float) (10.0 * mult * (zb ? 3.0 * ZeroBreaker.powerMultiplier(player) : 1.0)));
+                if (kd != null) {
+                    if (zb) {
+                        ZeroBreaker.trigger(player, e, kd);
+                    } else {
+                        ZeroBreaker.onPunchLanded(kd);
+                    }
+                }
                 e.setDeltaMovement(look.x * 2.2, 0.6, look.z * 2.2);
                 e.hurtMarked = true;
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
@@ -156,6 +171,8 @@ public class JetAbilities {
                 Effects.ring(level, at, 1.5, 20, ParticleTypes.END_ROD);
                 Effects.burst(level, at, ParticleTypes.ELECTRIC_SPARK, 40, 0.6, 0.4);
                 Effects.burst(level, at, ModParticles.SPARK.get(), 15, 0.8, 0.0);
+                Effects.burst(level, at, ModParticles.BLUE_FIRE_BIG.get(), 12, 0.8, 0.2);
+                Effects.burst(level, at, ParticleTypes.SOUL_FIRE_FLAME, 30, 0.8, 0.3);
                 DestructionHelper.destroySphere(level, player, at, 2.5, power);
                 sound(level, at, SoundEvents.GENERIC_EXPLODE, 1.2F, 1.3F);
                 sound(level, at, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.6F, 1.8F);
@@ -211,6 +228,7 @@ public class JetAbilities {
             if (k % 2 == 0) {
                 Vec3 c = player.position().add(0, 1.0, 0);
                 Effects.sphere(level, c, 1.5, 14, Effects.CYAN_DUST);
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, c.x, c.y, c.z, 3, 1.0, 0.8, 1.0, 0.01);
                 if (k % 6 == 0) {
                     Effects.sphere(level, c, 1.6, 6, ParticleTypes.END_ROD);
                 }
@@ -239,6 +257,7 @@ public class JetAbilities {
                 double s = 0.3 + 0.9 * k / charge;
                 Effects.sphere(level, p, s, 10 + k, Effects.CYAN_DUST);
                 level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 2, s * 0.5, s * 0.5, s * 0.5, 0.05);
+                level.sendParticles(ModParticles.BLUE_FIRE.get(), p.x, p.y, p.z, 2, s * 0.6, s * 0.6, s * 0.6, 0.02);
                 return true;
             }
             if (k == charge) { // lanca
@@ -285,6 +304,8 @@ public class JetAbilities {
             Effects.sphere(level, pos, 1.3, 14, Effects.CYAN_DUST);
             level.sendParticles(ParticleTypes.END_ROD, pos.x, pos.y, pos.z, 3, 0.8, 0.8, 0.8, 0.02);
             level.sendParticles(ModParticles.SPARK.get(), pos.x, pos.y, pos.z, 1, 0.9, 0.9, 0.9, 0.0);
+            level.sendParticles(ModParticles.BLUE_FIRE_BIG.get(), pos.x, pos.y, pos.z, 2, 0.8, 0.8, 0.8, 0.03);
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pos.x, pos.y, pos.z, 4, 0.9, 0.9, 0.9, 0.03);
             if (age % 3 == 0) {
                 Effects.lightning(level, pos, pos.add((level.random.nextDouble() - 0.5) * 4, (level.random.nextDouble() - 0.5) * 4,
                         (level.random.nextDouble() - 0.5) * 4), 0.5);
@@ -334,6 +355,8 @@ public class JetAbilities {
             Effects.lightning(level, at, at.add(Math.cos(a) * radius, level.random.nextDouble() * 2, Math.sin(a) * radius), 0.8);
         }
         Effects.burst(level, at, ModParticles.SPARK.get(), 20, radius * 0.5, 0.0);
+        Effects.burst(level, at, ModParticles.BLUE_FIRE_BIG.get(), (int) (20 + radius * 4), radius * 0.6, 0.15);
+        Effects.burst(level, at, ParticleTypes.SOUL_FIRE_FLAME, (int) (40 + radius * 6), radius * 0.6, 0.2);
         Effects.burst(level, at, ParticleTypes.ELECTRIC_SPARK, 80, radius * 0.5, 0.4);
         sound(level, at, SoundEvents.GENERIC_EXPLODE, 2.0F, 0.8F);
         sound(level, at, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.5F, 1.4F);
@@ -342,5 +365,37 @@ public class JetAbilities {
 
     private static void sound(ServerLevel level, Vec3 pos, SoundEvent sound, float volume, float pitch) {
         level.playSound(null, pos.x, pos.y, pos.z, sound, SoundSource.PLAYERS, volume, pitch);
+    }
+
+    /** Voo do Jet Human: aperte pulo duas vezes para voar (propulsores de fogo azul). Gasta um pouquinho de Pulse. */
+    public static void updateFlight(ServerPlayer player, PlayerClassData d) {
+        if (player.isCreative() || player.isSpectator()) {
+            return;
+        }
+        Abilities ab = player.getAbilities();
+        boolean want = d.getPlayerClass() == PlayerClass.JET_HUMAN && d.getEnergy() > 0.5F;
+        if (want) {
+            if (!ab.mayfly) {
+                ab.mayfly = true;
+                ab.setFlyingSpeed(0.06F);
+                player.onUpdateAbilities();
+            }
+            d.setJetFly(true);
+        } else if (d.isJetFly()) {
+            ab.mayfly = false;
+            ab.flying = false;
+            ab.setFlyingSpeed(0.05F);
+            player.onUpdateAbilities();
+            d.setJetFly(false);
+        }
+        if (want && ab.flying) {
+            d.setEnergy(Math.max(0.0F, d.getEnergy() - 0.04F));
+            player.fallDistance = 0;
+            if (player.tickCount % 2 == 0) {
+                ServerLevel level = player.serverLevel();
+                level.sendParticles(ModParticles.BLUE_FIRE.get(), player.getX(), player.getY() + 0.1, player.getZ(), 2, 0.2, 0.05, 0.2, 0.02);
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 0.1, player.getZ(), 2, 0.2, 0.05, 0.2, 0.03);
+            }
+        }
     }
 }

@@ -37,6 +37,11 @@ public class ClientParticles {
                     ? new GlowParticle.Provider(sprites, 1.6F, 16, 0.0F, 1.0F, 0.0F, true)
                     : new GlowParticle.Provider(sprites, 0.9F, 30, 0.06F, 0.96F, 0.0F, true));
         }
+        event.registerSpriteSet(ModParticles.SMOKE_PUFF.get(), sprites -> new GlowParticle.Provider(sprites, 0.9F, 40, -0.008F, 0.95F));
+        event.registerSpriteSet(ModParticles.BLUE_FIRE.get(), sprites -> new GlowParticle.Provider(sprites, 0.5F, 14, -0.015F, 0.9F));
+        event.registerSpriteSet(ModParticles.BLUE_FIRE_BIG.get(), sprites -> new GlowParticle.Provider(sprites, 1.0F, 16, -0.01F, 0.92F));
+        event.registerSpriteSet(ModParticles.CORRUPT.get(), sprites -> new GlowParticle.Provider(sprites, 0.3F, 24, 0.01F, 0.96F));
+        event.registerSpriteSet(ModParticles.CORRUPT_BIG.get(), sprites -> new GlowParticle.Provider(sprites, 0.8F, 20, 0.0F, 0.95F));
         event.registerSpriteSet(ModParticles.SPARK.get(),
                 sprites -> new GlowParticle.Provider(sprites, 0.3F, 8, 0.0F, 0.9F));
     }

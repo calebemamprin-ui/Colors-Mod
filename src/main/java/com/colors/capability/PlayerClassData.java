@@ -88,6 +88,10 @@ public class PlayerClassData {
     public long getLaserStart() { return laserStart; }
     public void setLaserStart(long laserStart) { this.laserStart = laserStart; }
 
+    private boolean jetFly = false;
+    public boolean isJetFly() { return jetFly; }
+    public void setJetFly(boolean jetFly) { this.jetFly = jetFly; }
+
     private float lastExhaustion = 0;
     public float getLastExhaustion() { return lastExhaustion; }
     public void setLastExhaustion(float lastExhaustion) { this.lastExhaustion = lastExhaustion; }

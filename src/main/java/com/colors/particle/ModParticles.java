@@ -46,4 +46,11 @@ public class ModParticles {
             }
         }
     }
+
+    /** Fumaca cinza da destruicao, fogo azul do Jet Human e pixels corrompidos do Byn. */
+    public static final RegistryObject<SimpleParticleType> SMOKE_PUFF = PARTICLES.register("smoke_puff", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> BLUE_FIRE = PARTICLES.register("blue_fire", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> BLUE_FIRE_BIG = PARTICLES.register("blue_fire_big", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> CORRUPT = PARTICLES.register("corrupt", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> CORRUPT_BIG = PARTICLES.register("corrupt_big", () -> new SimpleParticleType(false));
 }

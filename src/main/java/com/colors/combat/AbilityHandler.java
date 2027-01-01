@@ -93,6 +93,12 @@ public class AbilityHandler {
             case JET_BARRIER -> JetAbilities.barrier(player, lvl);
             case JET_MISSILES -> JetAbilities.missiles(player, mult, lvl);
             case JET_CANNON -> JetAbilities.cannon(player, mult, lvl);
+            case BYN_BALL -> BynAbilities.ball(player, mult, lvl);
+            case BYN_BEAM -> BynAbilities.beam(player, mult, lvl);
+            case BYN_GLITCH -> BynAbilities.glitch(player, mult, lvl);
+            case BYN_RAIN -> BynAbilities.rain(player, mult, lvl);
+            case BYN_VORTEX -> BynAbilities.vortex(player, mult, lvl);
+            case BYN_COLLAPSE -> BynAbilities.collapse(player, mult, lvl);
             default -> false;
         };
         if (!success) {

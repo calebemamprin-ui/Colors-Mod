@@ -1,5 +1,6 @@
 package com.colors.combat;
 
+import com.colors.particle.ModParticles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -136,10 +137,10 @@ public class DestructionHelper {
             }
         }
         if (count >= 5) { // destruicao media: nuvem de fumaca e poeira; grande: fumaca que sobe
-            int n = Math.min(140, 25 + count);
-            level.sendParticles(ParticleTypes.LARGE_SMOKE, center.x, center.y + 0.3, center.z, n,
+            int n = Math.min(220, 40 + count * 2);
+            level.sendParticles(ModParticles.SMOKE_PUFF.get(), center.x, center.y + 0.3, center.z, n,
                     radius * 0.5, radius * 0.4, radius * 0.5, 0.03);
-            level.sendParticles(ParticleTypes.CLOUD, center.x, center.y + 0.3, center.z, n * 2 / 3,
+            level.sendParticles(ParticleTypes.CLOUD, center.x, center.y + 0.3, center.z, n / 4,
                     radius * 0.6, radius * 0.4, radius * 0.6, 0.05);
             if (count >= 20) {
                 level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, center.x, center.y + 0.5, center.z, 16,
