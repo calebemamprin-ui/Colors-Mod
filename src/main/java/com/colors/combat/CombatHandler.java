@@ -56,13 +56,16 @@ public class CombatHandler {
 
         LivingEntity target = Targeting.melee(player, 3.4, 0.55);
         if (target == null) {
+            if (RinAbilities.tryDetonateGround(player, data)) {
+                return; // o Rin bateu no chao marcado
+            }
             data.setComboStep(0); // errou: combo zera
             return;
         }
 
         boolean charged = Absorb.charged(player, data);
         double boost = charged ? Absorb.boost(data) : 1.0;
-        boolean zb = ZeroBreaker.roll(player, data);
+        boolean zb = ZeroBreaker.roll(player, data, target);
         float damage = (float) (player.getAttributeValue(Attributes.ATTACK_DAMAGE) * DAMAGE_MULT[step] * boost * (zb ? 3.0 * ZeroBreaker.powerMultiplier(player) : 1.0));
         target.invulnerableTime = 0; // permite acertar varios socos seguidos
         boolean hurt = target.hurt(player.damageSources().playerAttack(player), damage);

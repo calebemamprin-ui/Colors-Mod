@@ -4,6 +4,7 @@ import com.colors.ClassManager;
 import com.colors.ColorsMod;
 import com.colors.capability.PlayerClassData;
 import com.colors.data.PlayerClass;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -63,6 +64,27 @@ public class PassiveEvents {
                     data.setLastTargetTick(attacker.level().getGameTime());
                 }
             }
+        }
+    }
+
+    // Rin: golpes do Rin em alvos marcados com o Ponto Fraco causam o dobro de dano
+    @SubscribeEvent
+    public static void onWeakPointHit(LivingHurtEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer)) {
+            return;
+        }
+        ServerPlayer attacker = (ServerPlayer) event.getSource().getEntity();
+        PlayerClassData data = ClassManager.getData(attacker);
+        if (data == null || data.getPlayerClass() != PlayerClass.RIN) {
+            return;
+        }
+        LivingEntity victim = event.getEntity();
+        if (data.markType(victim.getUUID(), attacker.level().getGameTime()) == 1) {
+            event.setAmount(event.getAmount() * 2.0F);
+            attacker.serverLevel().sendParticles(ParticleTypes.CRIT, victim.getX(), victim.getY() + victim.getBbHeight() * 0.6,
+                    victim.getZ(), 12, 0.3, 0.3, 0.3, 0.3);
+            attacker.serverLevel().sendParticles(Effects.YELLOW_DUST, victim.getX(), victim.getY() + victim.getBbHeight() * 0.6,
+                    victim.getZ(), 8, 0.3, 0.3, 0.3, 0.0);
         }
     }
 }

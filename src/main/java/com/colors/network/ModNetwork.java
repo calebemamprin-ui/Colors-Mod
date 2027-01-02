@@ -8,7 +8,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModNetwork {
-    private static final String PROTOCOL = "5";
+    private static final String PROTOCOL = "6";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(ColorsMod.MODID, "main"),
@@ -34,6 +34,14 @@ public class ModNetwork {
                 SummonWeaponsPacket::encode, SummonWeaponsPacket::decode, SummonWeaponsPacket::handle);
         CHANNEL.registerMessage(id++, HoldAbilityPacket.class,
                 HoldAbilityPacket::encode, HoldAbilityPacket::decode, HoldAbilityPacket::handle);
+        CHANNEL.registerMessage(id++, OpenRinMenuPacket.class,
+                OpenRinMenuPacket::encode, OpenRinMenuPacket::decode, OpenRinMenuPacket::handle);
+        CHANNEL.registerMessage(id++, RinLocatePacket.class,
+                RinLocatePacket::encode, RinLocatePacket::decode, RinLocatePacket::handle);
+        CHANNEL.registerMessage(id++, RinMarkPacket.class,
+                RinMarkPacket::encode, RinMarkPacket::decode, RinMarkPacket::handle);
+        CHANNEL.registerMessage(id++, RinMarksPacket.class,
+                RinMarksPacket::encode, RinMarksPacket::decode, RinMarksPacket::handle);
     }
 
     public static void sendToPlayer(ServerPlayer player, Object message) {

@@ -99,6 +99,10 @@ public class AbilityHandler {
             case BYN_RAIN -> BynAbilities.rain(player, mult, lvl);
             case BYN_VORTEX -> BynAbilities.vortex(player, mult, lvl);
             case BYN_COLLAPSE -> BynAbilities.collapse(player, mult, lvl);
+            case RIN_LOCATE -> RinAbilities.menu(player);
+            case RIN_WEAK -> RinAbilities.weak(player, data, now, lvl);
+            case RIN_GROUND -> RinAbilities.ground(player, data, now, lvl);
+            case RIN_ZERO -> RinAbilities.zero(player, data, now, lvl);
             default -> false;
         };
         if (!success) {
@@ -451,45 +455,29 @@ public class AbilityHandler {
         sound(level, pos, SoundEvents.GENERIC_EXPLODE, 1.2F, 1.2F);
     }
 
-    /** Teleporte em alta velocidade com rastro de raios; o alcance cresce com o nivel. */
+    /** Teleporta para onde a mira aponta (ate o limite de alcance), deixando um rastro de raios. */
     private static boolean lightningDash(ServerPlayer player, double mult, int lvl) {
         ServerLevel level = player.serverLevel();
-        Vec3 dir = player.getLookAngle();
-        double range = Math.min(8.0 + lvl * 0.12, 16.0);
-
-        double best = 0;
-        for (double d = 0.5; d <= range; d += 0.5) {
-            AABB box = player.getBoundingBox().move(dir.x * d, dir.y * d, dir.z * d);
-            if (!level.noCollision(player, box)) {
-                break;
-            }
-            best = d;
-        }
-        if (best < 1.0) {
-            message(player, "Caminho bloqueado!");
+        Vec3 feet = Blink.spot(player, Math.min(12.0 + lvl * 0.15, 24.0));
+        if (feet == null) {
+            message(player, "Sem espa\u00e7o para teleportar!");
             return false;
         }
-
-        // Dano em quem estiver no caminho
-        AABB path = player.getBoundingBox().expandTowards(dir.scale(best)).inflate(0.8);
-        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, path, e -> e != player && e.isAlive());
-        for (LivingEntity target : targets) {
+        Vec3 from = player.position().add(0, 0.9, 0);
+        Vec3 to = feet.add(0, 0.9, 0);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(1.2),
+                e -> e != player && e.isAlive())) {
             target.hurt(player.damageSources().playerAttack(player), (float) (5.0 * mult));
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
         }
-
-        Vec3 from = player.position().add(0, 0.9, 0);
-        Vec3 to = from.add(dir.scale(best));
         Effects.lightning(level, from, to, 0.5);
         Effects.lightning(level, from.add(0, 0.5, 0), to.add(0, 0.5, 0), 0.6);
         Effects.lightning(level, from.add(0, -0.4, 0), to.add(0, -0.4, 0), 0.4);
         Effects.burst(level, from, ParticleTypes.ELECTRIC_SPARK, 20, 0.4, 0.3);
         Effects.burst(level, to, ParticleTypes.ELECTRIC_SPARK, 25, 0.5, 0.4);
         Effects.ring(level, to.add(0, -0.7, 0), 1.2, 16, Effects.LIGHTNING_DUST);
-
-        player.connection.teleport(player.getX() + dir.x * best, player.getY() + dir.y * best, player.getZ() + dir.z * best,
-                player.getYRot(), player.getXRot());
-        player.setDeltaMovement(dir.x * 0.7, 0, dir.z * 0.7);
+        player.connection.teleport(feet.x, feet.y, feet.z, player.getYRot(), player.getXRot());
+        player.setDeltaMovement(Vec3.ZERO);
         player.hurtMarked = true;
         player.fallDistance = 0;
         sound(level, to, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.5F, 2.0F);

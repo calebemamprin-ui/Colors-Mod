@@ -4,6 +4,10 @@ import com.colors.data.Ability;
 import com.colors.data.PlayerClass;
 import net.minecraft.nbt.CompoundTag;
 
+import net.minecraft.core.BlockPos;
+
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 public class PlayerClassData {
@@ -87,6 +91,25 @@ public class PlayerClassData {
     public void setHoldTick(long holdTick) { this.holdTick = holdTick; }
     public long getLaserStart() { return laserStart; }
     public void setLaserStart(long laserStart) { this.laserStart = laserStart; }
+
+    // Rin: criaturas marcadas (id -> {fim, tipo}; tipo 1 = ponto fraco, 2 = Zero Breaker) e chao marcado
+    private final Map<UUID, long[]> marks = new HashMap<>();
+    private BlockPos groundCenter = null;
+    private int groundRadius = 0;
+    private long groundEnd = 0;
+    public void mark(UUID id, long end, int type) { marks.put(id, new long[]{end, type}); }
+    public int markType(UUID id, long now) {
+        long[] m = marks.get(id);
+        if (m == null) { return 0; }
+        if (now >= m[0]) { marks.remove(id); return 0; }
+        return (int) m[1];
+    }
+    public BlockPos getGroundCenter() { return groundCenter; }
+    public void setGroundCenter(BlockPos groundCenter) { this.groundCenter = groundCenter; }
+    public int getGroundRadius() { return groundRadius; }
+    public void setGroundRadius(int groundRadius) { this.groundRadius = groundRadius; }
+    public long getGroundEnd() { return groundEnd; }
+    public void setGroundEnd(long groundEnd) { this.groundEnd = groundEnd; }
 
     private boolean jetFly = false;
     public boolean isJetFly() { return jetFly; }

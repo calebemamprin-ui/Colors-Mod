@@ -62,6 +62,15 @@ public class ZeroBreaker {
         return player.getRandom().nextDouble() < chance(player, d);
     }
 
+    /** Contra alvo marcado com o Olhar do Zero (Rin), a chance sobe muito (x10, minimo 25%). */
+    public static boolean roll(ServerPlayer player, PlayerClassData d, LivingEntity target) {
+        double c = chance(player, d);
+        if (target != null && d.markType(target.getUUID(), player.level().getGameTime()) == 2) {
+            c = Math.min(1.0, Math.max(c * 10.0, 0.25));
+        }
+        return player.getRandom().nextDouble() < c;
+    }
+
     public static void onPunchLanded(PlayerClassData d) {
         d.setZbBonus(Math.min(0.048F, d.getZbBonus() + 0.001F));
     }

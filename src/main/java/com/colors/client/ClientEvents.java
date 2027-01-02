@@ -51,6 +51,7 @@ public class ClientEvents {
         if (mc.level != null) {
             ClientClassData.clientTick = mc.level.getGameTime();
             WaterRun.tick(mc);
+            RinClient.tick(mc);
         }
 
         // Tecla do modo combate
@@ -121,5 +122,6 @@ public class ClientEvents {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientClassData.reset();
+        RinData.reset();
     }
 }

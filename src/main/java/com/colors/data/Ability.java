@@ -71,16 +71,26 @@ public enum Ability {
     // ---- BYN (corrupcao: pixels pretos; sem buffs nem defesa) ----
     BYN_BALL(PlayerClass.BYN, "Esfera Corrompida", "byn_ball", 1, 15, 40,
             "Lanca uma bola de pixels corrompidos: dano, atordoa e cega por ate 2s."),
-    BYN_BEAM(PlayerClass.BYN, "Raio de Glitch", "byn_beam", 1, 12, 30,
+    BYN_BEAM(PlayerClass.BYN, "Raio Corrompido", "byn_beam", 1, 12, 30,
             "Feixe de pixels instantaneo que corrompe o alvo por 1s."),
-    BYN_GLITCH(PlayerClass.BYN, "Salto Glitch", "byn_glitch", 3, 20, 80,
+    BYN_GLITCH(PlayerClass.BYN, "Salto Corrompido", "byn_glitch", 3, 20, 80,
             "Teleporta na direcao da mira deixando um rastro de pixels que corrompe quem estiver no caminho."),
     BYN_RAIN(PlayerClass.BYN, "Chuva de Pixels", "byn_rain", 5, 35, 200,
             "Uma chuva de pixels corrompidos cai na area mirada."),
     BYN_VORTEX(PlayerClass.BYN, "V\u00f3rtice Corrompido", "byn_vortex", 8, 50, 300,
             "Suga os inimigos para um vortice que colapsa e os corrompe."),
     BYN_COLLAPSE(PlayerClass.BYN, "Colapso Corrompido", "byn_collapse", 12, 70, 600,
-            "Onda de corrupcao em volta de voce: dano, atordoamento e terreno corrompido.");
+            "Onda de corrupcao em volta de voce: dano, atordoamento e terreno corrompido."),
+
+    // ---- RIN (localizar qualquer coisa) ----
+    RIN_LOCATE(PlayerClass.RIN, "Localizar", "rin_locate", 1, 20, 100,
+            "Escolha uma estrutura, bioma ou jogador: Rin marca onde fica (seta e coordenadas)."),
+    RIN_WEAK(PlayerClass.RIN, "Ponto Fraco", "rin_weak", 1, 30, 200,
+            "Marca todos ao redor (so voce ve): seus golpes causam 2x de dano neles."),
+    RIN_GROUND(PlayerClass.RIN, "Ponto Fraco do Ch\u00e3o", "rin_ground", 3, 40, 300,
+            "Marca o chao em volta do ponto mirado: ao bater nele, o chao inteiro explode."),
+    RIN_ZERO(PlayerClass.RIN, "Olhar do Zero", "rin_zero", 5, 50, 400,
+            "Marca quem pode sofrer um Zero Breaker: a chance contra eles aumenta muito.");
 
     public final PlayerClass owner;
     public final String displayName;
